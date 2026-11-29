@@ -74,6 +74,7 @@ fun parseMarkdown(text: String): List<MarkdownBlock> {
     return blocks
 }
 
+@Composable
 private fun inlineMarkdown(text: String, baseColor: Color): AnnotatedString = buildAnnotatedString {
     var i = 0
     while (i < text.length) {
@@ -134,7 +135,8 @@ fun MarkdownText(text: String, color: Color = MistDim, modifier: Modifier = Modi
 @Composable
 fun CodeSurface(code: String, lang: String? = null, modifier: Modifier = Modifier) {
     val clipboard = LocalClipboardManager.current
-    val highlighted = remember(code, lang) { highlightCode(code, lang) }
+    val syntax = if (LocalCurhatoPalette.current.isDark) DarkSyntax else LightSyntax
+    val highlighted = remember(code, lang, syntax) { highlightCode(code, lang, syntax) }
     Column(
         modifier
             .fillMaxWidth()
@@ -182,12 +184,13 @@ fun CodeSurface(code: String, lang: String? = null, modifier: Modifier = Modifie
 
 @Composable
 fun AnsiText(text: String, modifier: Modifier = Modifier) {
-    val annotated = remember(text) {
+    val dim = MistDim
+    val annotated = remember(text, dim) {
         buildAnnotatedString {
             for (span in ansiSpans(text)) {
                 withStyle(
                     SpanStyle(
-                        color = span.color?.let { Color(it) } ?: MistDim,
+                        color = span.color?.let { Color(it) } ?: dim,
                         fontWeight = if (span.bold) FontWeight.SemiBold else FontWeight.Normal,
                     ),
                 ) {
@@ -333,12 +336,13 @@ fun FileCodeView(
         else indexed.filter { it.second.contains(query, ignoreCase = true) }.take(500)
     }
     val language = remember(path) { languageFor(path) }
-    val highlighted = remember(shown, language) {
+    val syntax = if (LocalCurhatoPalette.current.isDark) DarkSyntax else LightSyntax
+    val highlighted = remember(shown, language, syntax) {
         buildAnnotatedString {
             shown.forEachIndexed { position, (number, line) ->
                 if (position > 0) append('\n')
-                withStyle(SpanStyle(color = MistFaint)) { append("%4d  ".format(number)) }
-                append(highlightLine(line, language))
+                withStyle(SpanStyle(color = syntax.faint)) { append("%4d  ".format(number)) }
+                append(highlightLine(line, language, syntax))
             }
         }
     }

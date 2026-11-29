@@ -1,10 +1,43 @@
 package dev.rollink.curhato.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+
+@Immutable
+data class SyntaxColors(
+    val teal: Color,
+    val violet: Color,
+    val faint: Color,
+    val amber: Color,
+    val rose: Color,
+    val text: Color,
+    val dim: Color,
+)
+
+val DarkSyntax = SyntaxColors(
+    teal = Color(0xFF5EEAD4),
+    violet = Color(0xFFA78BFA),
+    faint = Color(0xFF9AA8C0),
+    amber = Color(0xFFFBBF24),
+    rose = Color(0xFFFB7185),
+    text = Color(0xFFF0F4FC),
+    dim = Color(0xFFC3CCDC),
+)
+
+val LightSyntax = SyntaxColors(
+    teal = Color(0xFF0F766E),
+    violet = Color(0xFF6D28D9),
+    faint = Color(0xFF5B6475),
+    amber = Color(0xFFB45309),
+    rose = Color(0xFFBE123C),
+    text = Color(0xFF111827),
+    dim = Color(0xFF374151),
+)
 
 private val KOTLIN = setOf(
     "package", "import", "class", "object", "interface", "fun", "val", "var", "if", "else", "when",
@@ -71,19 +104,19 @@ private fun commentStart(line: String, i: Int, lang: String): Boolean {
     return false
 }
 
-fun highlightLine(line: String, lang: String): AnnotatedString = buildAnnotatedString {
+fun highlightLine(line: String, lang: String, colors: SyntaxColors = DarkSyntax): AnnotatedString = buildAnnotatedString {
     val words = keywords(lang)
     var i = 0
     while (i < line.length) {
         when {
             commentStart(line, i, lang) -> {
-                withStyle(SpanStyle(color = MistFaint)) { append(line.substring(i)) }
+                withStyle(SpanStyle(color = colors.faint)) { append(line.substring(i)) }
                 return@buildAnnotatedString
             }
             line.startsWith("/*", i) -> {
                 val end = line.indexOf("*/", i + 2)
                 val stop = if (end >= 0) end + 2 else line.length
-                withStyle(SpanStyle(color = MistFaint)) { append(line.substring(i, stop)) }
+                withStyle(SpanStyle(color = colors.faint)) { append(line.substring(i, stop)) }
                 i = stop
             }
             line[i] == '"' || line[i] == '\'' || (line[i] == '`' && lang.lowercase() in setOf("javascript", "typescript")) -> {
@@ -101,19 +134,19 @@ fun highlightLine(line: String, lang: String): AnnotatedString = buildAnnotatedS
                     j++
                 }
                 val stop = j.coerceAtMost(line.length)
-                withStyle(SpanStyle(color = AuroraTeal)) { append(line.substring(i, stop)) }
+                withStyle(SpanStyle(color = colors.teal)) { append(line.substring(i, stop)) }
                 i = stop
             }
             line[i].isDigit() -> {
                 var j = i
                 while (j < line.length && (line[j].isDigit() || line[j] == '.' || line[j] == '_')) j++
-                withStyle(SpanStyle(color = AuroraAmber)) { append(line.substring(i, j)) }
+                withStyle(SpanStyle(color = colors.amber)) { append(line.substring(i, j)) }
                 i = j
             }
             line[i] == '@' && lang.lowercase() in setOf("kotlin", "java") -> {
                 var j = i + 1
                 while (j < line.length && (line[j].isLetterOrDigit() || line[j] == '_')) j++
-                withStyle(SpanStyle(color = AuroraRose)) { append(line.substring(i, j)) }
+                withStyle(SpanStyle(color = colors.rose)) { append(line.substring(i, j)) }
                 i = j
             }
             line[i].isLetter() || line[i] == '_' -> {
@@ -121,7 +154,7 @@ fun highlightLine(line: String, lang: String): AnnotatedString = buildAnnotatedS
                 while (j < line.length && (line[j].isLetterOrDigit() || line[j] == '_')) j++
                 val word = line.substring(i, j)
                 if (word in words) {
-                    withStyle(SpanStyle(color = AuroraViolet)) { append(word) }
+                    withStyle(SpanStyle(color = colors.violet)) { append(word) }
                 } else {
                     append(word)
                 }
@@ -135,14 +168,15 @@ fun highlightLine(line: String, lang: String): AnnotatedString = buildAnnotatedS
     }
 }
 
-fun highlightCode(code: String, lang: String?): AnnotatedString {
+fun highlightCode(code: String, lang: String? = null, colors: SyntaxColors = DarkSyntax): AnnotatedString {
     val language = lang?.lowercase()?.ifBlank { "text" } ?: "text"
     return buildAnnotatedString {
         code.lines().forEachIndexed { index, line ->
             if (index > 0) append('\n')
-            append(highlightLine(line, language))
+            append(highlightLine(line, language, colors))
         }
     }
 }
 
-fun highlightColor(lang: String): Color = if (lang == "text") MistDim else Mist
+@Composable
+fun highlightColor(lang: String): Color = if (lang == "text") DarkSyntax.dim else DarkSyntax.text

@@ -61,6 +61,10 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
         label = "drift",
     )
     val drift = if (reduced) 0f else animatedDrift
+    val teal = AuroraTeal
+    val violet = AuroraViolet
+    val rose = AuroraRose
+    val blue = AuroraBlue
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -76,10 +80,10 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
                 center = center,
             )
         }
-        blob(w * (0.78f + 0.05f * drift), h * 0.02f, w * 0.95f, AuroraTeal.copy(alpha = 0.16f))
-        blob(w * (0.10f - 0.04f * drift), h * 0.35f, w * 0.85f, AuroraViolet.copy(alpha = 0.14f))
-        blob(w * (0.62f + 0.03f * drift), h * 0.92f, w * 0.80f, AuroraRose.copy(alpha = 0.07f))
-        blob(w * 0.30f, h * 1.02f, w * 0.55f, AuroraBlue.copy(alpha = 0.06f))
+        blob(w * (0.78f + 0.05f * drift), h * 0.02f, w * 0.95f, teal.copy(alpha = 0.16f))
+        blob(w * (0.10f - 0.04f * drift), h * 0.35f, w * 0.85f, violet.copy(alpha = 0.14f))
+        blob(w * (0.62f + 0.03f * drift), h * 0.92f, w * 0.80f, rose.copy(alpha = 0.07f))
+        blob(w * 0.30f, h * 1.02f, w * 0.55f, blue.copy(alpha = 0.06f))
 
         val step = 44.dp.toPx()
         var x = 0f
@@ -138,16 +142,16 @@ fun GradientButton(
             if (loading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
-                    color = Obsidian,
+                    color = OnAccent,
                     strokeWidth = 2.dp,
                 )
             } else if (icon != null) {
-                Icon(icon, contentDescription = null, tint = Obsidian, modifier = Modifier.size(18.dp))
+                Icon(icon, contentDescription = null, tint = OnAccent, modifier = Modifier.size(18.dp))
             }
             if (loading || icon != null) Spacer(Modifier.width(8.dp))
             Text(
                 text,
-                color = Obsidian,
+                color = OnAccent,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -256,6 +260,10 @@ fun ThinkingOrb(
     )
     val angle = if (reduced || !active) 0f else animatedAngle
     val breathe = if (reduced || !active) 1f else animatedBreathe
+    val violet = AuroraViolet
+    val rose = AuroraRose
+    val obsidian = Obsidian
+    val mist = Mist
     Canvas(Modifier.size(size)) {
         val radius = size.toPx() / 2f
         drawCircle(
@@ -268,14 +276,14 @@ fun ThinkingOrb(
         )
         rotate(angle) {
             drawCircle(
-                brush = Brush.sweepGradient(listOf(tone, AuroraViolet, AuroraRose, tone)),
+                brush = Brush.sweepGradient(listOf(tone, violet, rose, tone)),
                 radius = radius * 0.78f * breathe,
                 style = Stroke(width = radius * 0.16f),
             )
         }
-        drawCircle(color = Obsidian, radius = radius * 0.52f)
+        drawCircle(color = obsidian, radius = radius * 0.52f)
         drawCircle(
-            brush = Brush.radialGradient(listOf(Mist, tone, AuroraViolet), center = center, radius = radius * 0.4f),
+            brush = Brush.radialGradient(listOf(mist, tone, violet), center = center, radius = radius * 0.4f),
             radius = radius * 0.34f * breathe,
         )
     }

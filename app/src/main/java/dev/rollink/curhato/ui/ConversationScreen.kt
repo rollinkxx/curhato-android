@@ -358,7 +358,7 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                         }
                     },
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = AuroraTeal, contentColor = Obsidian),
+                    colors = ButtonDefaults.buttonColors(containerColor = AuroraTeal, contentColor = OnAccent),
                 ) {
                     Icon(Icons.Outlined.ArrowDownward, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
@@ -465,6 +465,7 @@ private fun SmallAction(
 
 @Composable
 private fun TimelineRow(item: TimelineItem) {
+    val hairline = Hairline
     val nodeColor = when (item) {
         is MessageItem -> if (item.role == Role.USER) AuroraTeal else AuroraViolet
         is ActionItem -> when (item.status) {
@@ -480,7 +481,7 @@ private fun TimelineRow(item: TimelineItem) {
             .fillMaxWidth()
             .drawBehind {
                 val x = 8.dp.toPx()
-                drawLine(Hairline, Offset(x, -5.dp.toPx()), Offset(x, size.height + 5.dp.toPx()), strokeWidth = 1.5f)
+                drawLine(hairline, Offset(x, -5.dp.toPx()), Offset(x, size.height + 5.dp.toPx()), strokeWidth = 1.5f)
                 drawCircle(nodeColor, radius = 4.dp.toPx(), center = Offset(x, 18.dp.toPx()))
             },
     ) {
@@ -1018,12 +1019,12 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                     contentAlignment = Alignment.Center,
                 ) {
                     if (sending || draft.processing) {
-                        CircularProgressIndicator(Modifier.size(17.dp), color = Obsidian, strokeWidth = 2.dp)
+                        CircularProgressIndicator(Modifier.size(17.dp), color = OnAccent, strokeWidth = 2.dp)
                     } else {
                         Icon(
                             Icons.Outlined.ArrowUpward,
                             contentDescription = "Kirim",
-                            tint = if (canSend) Obsidian else MistFaint,
+                            tint = if (canSend) OnAccent else MistFaint,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -1048,6 +1049,7 @@ private fun connectionLabel(connection: Connection): String = when (connection) 
     Connection.OFFLINE -> "offline"
 }
 
+@Composable
 private fun connectionColor(connection: Connection) = when (connection) {
     Connection.LIVE -> AuroraTeal
     Connection.CONNECTING -> AuroraViolet

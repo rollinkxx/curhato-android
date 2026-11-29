@@ -51,6 +51,21 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
             Spacer(Modifier.height(14.dp))
 
             GlassCard(Modifier.fillMaxWidth()) {
+                SectionLabel("Tampilan")
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = state.themeMode == mode,
+                            onClick = { vm.setThemeMode(mode) },
+                            label = { Text(mode.label, fontSize = 12.sp) },
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth()) {
                 SectionLabel("Sesi")
                 Spacer(Modifier.height(6.dp))
                 Text(state.email ?: "Token tersimpan", color = Mist, fontSize = 13.5.sp)

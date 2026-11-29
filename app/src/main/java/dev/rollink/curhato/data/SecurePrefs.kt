@@ -100,6 +100,12 @@ class SecurePrefs(
             prefs.edit().putString(KEY_BRANCH, value).apply()
         }
 
+    var themeMode: String
+        get() = prefs.getString(KEY_THEME, "SYSTEM") ?: "SYSTEM"
+        set(value) {
+            prefs.edit().putString(KEY_THEME, value).apply()
+        }
+
     var defaultAgentType: String
         get() = prefs.getString(KEY_DEFAULT_MODE, "plan") ?: "plan"
         set(value) {
@@ -178,6 +184,7 @@ class SecurePrefs(
         const val KEY_MODEL = "last_model"
         const val KEY_BRANCH = "last_branch"
         const val KEY_DEFAULT_MODE = "default_mode"
+        const val KEY_THEME = "theme_mode"
         const val KEY_BACKGROUND = "background_enabled"
         const val KEY_HAPTICS = "haptics_enabled"
         const val KEY_BIOMETRIC = "biometric_enabled"

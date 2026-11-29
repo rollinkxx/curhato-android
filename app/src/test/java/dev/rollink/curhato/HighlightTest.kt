@@ -1,9 +1,7 @@
 package dev.rollink.curhato
 
 import androidx.compose.ui.graphics.Color
-import dev.rollink.curhato.ui.AuroraTeal
-import dev.rollink.curhato.ui.AuroraViolet
-import dev.rollink.curhato.ui.MistFaint
+import dev.rollink.curhato.ui.DarkSyntax
 import dev.rollink.curhato.ui.highlightLine
 import dev.rollink.curhato.ui.languageFor
 import org.junit.Assert.assertEquals
@@ -23,9 +21,9 @@ class HighlightTest {
     fun `keywords strings and comments get distinct colors`() {
         val annotated = highlightLine("val x = \"hello\" // note", "kotlin")
         val colors = annotated.spanStyles.map { it.item.color }
-        assertTrue("keyword color", AuroraViolet in colors)
-        assertTrue("string color", AuroraTeal in colors)
-        assertTrue("comment color", MistFaint in colors)
+        assertTrue("keyword color", DarkSyntax.violet in colors)
+        assertTrue("string color", DarkSyntax.teal in colors)
+        assertTrue("comment color", DarkSyntax.faint in colors)
         assertTrue("default color", Color.Unspecified !in colors)
     }
 }

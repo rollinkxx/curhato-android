@@ -1,11 +1,8 @@
 package dev.rollink.curhato
 
 import androidx.compose.ui.graphics.Color
-import dev.rollink.curhato.ui.Mist
-import dev.rollink.curhato.ui.MistDim
-import dev.rollink.curhato.ui.MistFaint
-import dev.rollink.curhato.ui.Obsidian
-import dev.rollink.curhato.ui.Obsidian2
+import dev.rollink.curhato.ui.DarkPalette
+import dev.rollink.curhato.ui.LightPalette
 import kotlin.math.max
 import kotlin.math.min
 import org.junit.Assert.assertTrue
@@ -30,8 +27,15 @@ class ContrastTest {
 
     @Test
     fun `dark surfaces keep body and secondary text readable`() {
-        assertTrue(ratio(Mist, Obsidian) >= 4.5)
-        assertTrue(ratio(MistDim, Obsidian2) >= 4.5)
-        assertTrue(ratio(MistFaint, Obsidian) >= 4.5)
+        assertTrue(ratio(DarkPalette.mist, DarkPalette.obsidian) >= 4.5)
+        assertTrue(ratio(DarkPalette.mistDim, DarkPalette.obsidian2) >= 4.5)
+        assertTrue(ratio(DarkPalette.mistFaint, DarkPalette.obsidian) >= 4.5)
+    }
+
+    @Test
+    fun `light surfaces keep body and secondary text readable`() {
+        assertTrue(ratio(LightPalette.mist, LightPalette.obsidian) >= 4.5)
+        assertTrue(ratio(LightPalette.mistDim, LightPalette.obsidian2) >= 4.5)
+        assertTrue(ratio(LightPalette.mistFaint, LightPalette.obsidian) >= 4.5)
     }
 }

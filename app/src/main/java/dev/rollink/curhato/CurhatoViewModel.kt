@@ -29,6 +29,7 @@ import dev.rollink.curhato.data.buildFileTree
 import dev.rollink.curhato.data.latestStatus
 import dev.rollink.curhato.data.mergeTimeline
 import dev.rollink.curhato.data.normalizeEvents
+import dev.rollink.curhato.ui.ThemeMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,6 +89,7 @@ data class UiState(
     val backgroundEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val defaultAgentType: String = "plan",
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val biometricEnabled: Boolean = false,
     val busy: String? = null,
     val error: String? = null,
@@ -144,6 +146,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 backgroundEnabled = prefs.backgroundEnabled,
                 hapticsEnabled = prefs.hapticsEnabled,
                 defaultAgentType = prefs.defaultAgentType,
+                themeMode = runCatching { ThemeMode.valueOf(prefs.themeMode) }.getOrDefault(ThemeMode.SYSTEM),
                 biometricEnabled = prefs.biometricEnabled,
                 modes = prefs.allModes(),
             )
@@ -208,6 +211,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                         backgroundEnabled = prefs.backgroundEnabled,
                         hapticsEnabled = prefs.hapticsEnabled,
                         defaultAgentType = prefs.defaultAgentType,
+                        themeMode = runCatching { ThemeMode.valueOf(prefs.themeMode) }.getOrDefault(ThemeMode.SYSTEM),
                         modes = prefs.allModes(),
                     )
                 }
@@ -869,6 +873,11 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         } else if (!value) {
             AgentService.stop(getApplication())
         }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        prefs.themeMode = mode.name
+        _state.update { it.copy(themeMode = mode) }
     }
 
     fun setHapticsEnabled(value: Boolean) {
