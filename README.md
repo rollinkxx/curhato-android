@@ -209,6 +209,7 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 - **Terminal** bukan raw shell: OpenHands runtime tidak mengekspos endpoint bash, jadi perintah dikirim sebagai pesan agar agent menjalankannya.
 - **PR** hanya bisa dibuka di GitHub; approve/merge belum diekspos API.
 - Lampiran berupa gambar; berkas non-gambar belum diunggah ke workspace.
+- Pemilihan gambar saat ini **satu per satu**; multi-select 2–4 gambar dijadwalkan di **0.3.1**.
 - **Localization EN penuh belum selesai**; UI utama masih Indonesia. Infrastruktur resource ada untuk nama aplikasi/shortcut.
 - **Baseline profile/macrobenchmark** belum digenerate; R8 full mode dan startup trace sudah aktif.
 - Job emulator manual (`workflow_dispatch`) menguji layar login dan menyimpan screenshot; alur cockpit memerlukan token.

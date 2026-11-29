@@ -28,7 +28,7 @@
 
 Lima kelas input/kegagalan yang paling mungkin membuat pengguna kecewa dan harus punya test di task pemiliknya:
 
-1. **URI galeri dari provider berbeda** (Google Photos, Files, Samsung Gallery, HEIC/AVIF) — gambar valid tidak boleh menghasilkan "Gambar tidak bisa dibaca".
+1. **URI galeri dari provider berbeda dan multi-select** (Google Photos, Files, Samsung Gallery, HEIC/AVIF) — gambar valid tidak boleh menghasilkan "Gambar tidak bisa dibaca", dan 2–4 gambar harus bisa dipilih sekaligus.
 2. **Gambar besar / EXIF rotation / memori rendah** — harus downscale dan tidak OOM, bukan crash atau gambar terbalik.
 3. **App di-background / process death** — percakapan, notifikasi, dan draft composer harus kembali tanpa kehilangan konteks.
 4. **WebSocket putus / reconnect / event ganda** — tidak boleh ada event hilang atau duplikat di timeline.
@@ -38,13 +38,12 @@ Lima kelas input/kegagalan yang paling mungkin membuat pengguna kecewa dan harus
 
 ## Current State (2026-11-29)
 
-- **v0.2.0 sudah rilis** (versionCode 4, SHA `8a49bada...`) dengan P0/P1 dan sebagian P2.
-- Bug upload gambar ditemukan: `BitmapFactory.decodeStream(..., inJustDecodeBounds = true)` mengembalikan `null`, dan kode lama menganggapnya gagal.
-- Perbaikan `ImageAttach.kt` + `ImageAttachTest.kt` sudah ada **tetapi belum di-commit**.
-- `app/build.gradle.kts` sudah naik ke `0.2.1` (versionCode 5) **belum di-commit**.
-- 20 unit test lulus, lint bersih.
-- Build release 0.2.1 terakhir **terputus**; belum ada APK/rilis 0.2.1.
-- Job emulator CI dibuat manual (`workflow_dispatch`) karena hosted runner macet.
+- **v0.3.0 sudah rilis** (versionCode 6, SHA `6800ae8e...`): image fix, Photo Picker, AppError, redaksi token, diff, terminal.
+- **v0.2.1** juga rilis khusus image fix (versionCode 5).
+- 35 test (34 offline + 1 live opsional) lulus, lint bersih, CI hijau.
+- **Masalah baru ditemukan:** `PickVisualMedia` hanya bisa memilih **1 gambar**, bukan batch. Belum ada fix.
+- **Target berikutnya:** hotfix **0.3.1** untuk multi-select 2–4 gambar.
+- Job emulator CI tetap manual (`workflow_dispatch`).
 
 ## Definition of Wow (release gate)
 
@@ -63,11 +62,92 @@ Curhato baru boleh disebut "sangat wow" jika semua ini terpenuhi:
 | Fase | Versi | Hasil | Gate |
 |---|---|---|---|
 | 0. Stop the bleeding | 0.2.1 | Upload gambar benar-benar bekerja + QA matrix | Tidak ada P0/P1 |
+| 0.5 Batch image picker | 0.3.1 | Pilih 2–4 gambar sekaligus | Batch + 5th-image gate |
 | 1. Trustworthy core | 0.3.x | Error taxonomy, redaction, real-time contract, background reliability | Contract + background lulus |
 | 2. Wow feel | 0.4.x | Motion system, signature transition, adaptive inspector, live widget | 60 fps + screenshot |
 | 3. Depth | 0.5.x | Attachment non-gambar (jika API), command palette, diff/search/risk | Fitur tidak setengah jadi |
 | 4. Reach | 0.6.x | Localization ID/EN, a11y audit, baseline profile | 100% string + startup < 2s |
 | 5. Release excellence | berkelanjutan | CI quality gate, release otomatis, changelog, rollback | Rilis tanpa manual error |
+
+---
+
+# Hotfix 0.3.1 — Multi-select Photo Picker
+
+## Task H1: Pilih beberapa gambar sekaligus
+
+**Kenapa:** `ActivityResultContracts.PickVisualMedia` hanya mengembalikan satu `Uri`. Pengguna ingin melampirkan 2–4 gambar dalam satu kali buka galeri.
+
+**Files:**
+- Modify: `app/src/main/java/dev/rollink/curhato/ui/ComposerDraft.kt`
+- Modify: `app/src/main/java/dev/rollink/curhato/ui/ConversationScreen.kt` (`ComposerBar`)
+- Test: `app/src/test/java/dev/rollink/curhato/ComposerDraftTest.kt`
+- Test: `app/src/androidTest/java/dev/rollink/curhato/ImageAttachInstrumentedTest.kt` (tambahan opsional untuk batch)
+
+**Interfaces:**
+```kotlin
+fun ComposerDraft.withAttachments(attachments: List<AttachmentDraft>): ComposerDraft
+```
+- `withAttachments` menambahkan sebanyak mungkin sampai maks 4, menolak duplikat `uri`, dan mengisi `error` bila ada yang diabaikan.
+- UI memakai `ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4)`; callback menerima `List<Uri>`.
+
+- [ ] **Step 1: Tulis test state batch yang gagal**
+
+Tambahkan ke `ComposerDraftTest`:
+- `withAttachments(listOf(image(1), image(2)))` menghasilkan 2 attachment.
+- mulai dari 3 attachment, `withAttachments(listOf(image(4), image(5)))` menghasilkan 4 attachment dan `error` menyebut 1 gambar diabaikan.
+- duplikat `uri` tidak ditambahkan dua kali.
+- `canSend()` true setelah batch berhasil.
+
+Run: `./gradlew :app:testDebugUnitTest --tests "dev.rollink.curhato.ComposerDraftTest"`
+Expected: FAIL karena `withAttachments` belum ada.
+
+- [ ] **Step 2: Implementasikan `withAttachments`**
+
+Aturan: `val remaining = 4 - attachments.size`; ambil `attachments.take(remaining)`; buang `uri` yang sudah ada; gabungkan; jika `attachments.size > remaining`, set `error = "Maksimal 4 gambar; ${attachments.size - remaining} diabaikan."`.
+
+- [ ] **Step 3: Ganti launcher di `ComposerBar`**
+
+Ganti:
+```kotlin
+ActivityResultContracts.PickVisualMedia()
+```
+dengan:
+```kotlin
+ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4)
+```
+Callback menjadi `{ uris: List<Uri> -> addUris(uris) }`.
+
+`addUris`:
+- set `processing = true`, `error = null`;
+- hitung `remaining = 4 - draft.attachments.size`;
+- `uris.take(remaining)` dibaca di `Dispatchers.IO` satu per satu;
+- kumpulkan `AttachmentDraft` yang sukses dan pesan error untuk yang gagal;
+- `draft = draft.copy(processing = false).withAttachments(loaded)`;
+- jika `uris.size > remaining`, sisipkan error "Maksimal 4 gambar; N diabaikan.".
+
+- [ ] **Step 4: Test + lint + build**
+
+Run:
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+Expected: semua test lulus, lint bersih, build sukses.
+
+- [ ] **Step 5: Uji manual batch**
+
+Matrix:
+- pilih 2 gambar sekaligus → 2 preview, kirim 2;
+- pilih 4 gambar sekaligus → 4 preview, kirim 4;
+- sudah ada 2, lalu pilih 3 → hanya 2 ditambahkan, 1 diabaikan dengan pesan;
+- pilih 5 (jika picker mengizinkan) → maks 4;
+- batalkan picker → state tidak berubah;
+- campuran JPG + PNG + HEIC → semua preview muncul.
+
+- [ ] **Step 6: Rilis 0.3.1**
+
+Bump `versionCode = 7`, `versionName = "0.3.1"`, build signed APK, verifikasi SHA/sertifikat, update README/ROADMAP, buat release `v0.3.1`, upload APK, pastikan CI hijau.
+
+**Acceptance:** 2–4 gambar bisa dipilih sekali jalan; semua preview muncul; payload berisi semua `image_urls`; gambar ke-5 ditolak dengan pesan; tidak ada crash.
 
 ---
 
