@@ -132,6 +132,7 @@ fun MarkdownText(text: String, color: Color = MistDim, modifier: Modifier = Modi
 @Composable
 fun CodeSurface(code: String, lang: String? = null, modifier: Modifier = Modifier) {
     val clipboard = LocalClipboardManager.current
+    val highlighted = remember(code, lang) { highlightCode(code, lang) }
     Column(
         modifier
             .fillMaxWidth()
@@ -166,7 +167,7 @@ fun CodeSurface(code: String, lang: String? = null, modifier: Modifier = Modifie
                 .padding(10.dp),
         ) {
             Text(
-                code,
+                highlighted,
                 fontFamily = MonoFamily,
                 fontSize = 11.5.sp,
                 lineHeight = 17.sp,
@@ -262,24 +263,42 @@ fun DiffView(oldText: String, newText: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun FileCodeView(content: String, modifier: Modifier = Modifier) {
-    val lines = remember(content) { content.lines() }
-    val capped = lines.take(5000)
-    val numbered = remember(capped) {
-        capped.mapIndexed { index, line -> "%4d  %s".format(index + 1, line) }.joinToString("\n")
+fun FileCodeView(
+    content: String,
+    path: String? = null,
+    query: String = "",
+    wrap: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val indexed = remember(content) { content.lines().mapIndexed { index, line -> index + 1 to line } }
+    val shown = remember(indexed, query) {
+        if (query.isBlank()) indexed.take(5000)
+        else indexed.filter { it.second.contains(query, ignoreCase = true) }.take(500)
     }
+    val language = remember(path) { languageFor(path) }
+    val highlighted = remember(shown, language) {
+        buildAnnotatedString {
+            shown.forEachIndexed { position, (number, line) ->
+                if (position > 0) append('\n')
+                withStyle(SpanStyle(color = MistFaint)) { append("%4d  ".format(number)) }
+                append(highlightLine(line, language))
+            }
+        }
+    }
+    val scroll = if (wrap) Modifier else Modifier.horizontalScroll(rememberScrollState())
     SelectionContainer {
         Text(
-            numbered,
+            highlighted,
             modifier = modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
+                .then(scroll)
                 .verticalScroll(rememberScrollState())
                 .padding(10.dp),
             fontFamily = MonoFamily,
             fontSize = 11.sp,
             lineHeight = 16.sp,
             color = MistDim,
+            softWrap = wrap,
         )
     }
 }

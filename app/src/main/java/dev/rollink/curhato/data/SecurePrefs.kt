@@ -94,6 +94,76 @@ class SecurePrefs(
         set(value) {
             prefs.edit().putString(KEY_MODEL, value).apply()
         }
+    var lastBranch: String?
+        get() = prefs.getString(KEY_BRANCH, null)
+        set(value) {
+            prefs.edit().putString(KEY_BRANCH, value).apply()
+        }
+
+    var defaultAgentType: String
+        get() = prefs.getString(KEY_DEFAULT_MODE, "plan") ?: "plan"
+        set(value) {
+            prefs.edit().putString(KEY_DEFAULT_MODE, value).apply()
+        }
+
+    var backgroundEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BACKGROUND, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_BACKGROUND, value).apply()
+        }
+
+    var hapticsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_HAPTICS, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_HAPTICS, value).apply()
+        }
+
+    var biometricEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BIOMETRIC, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_BIOMETRIC, value).apply()
+        }
+
+    var activeConversationId: String?
+        get() = prefs.getString(KEY_ACTIVE_ID, null)
+        set(value) = prefs.edit().putString(KEY_ACTIVE_ID, value).apply()
+
+    var activeTitle: String?
+        get() = prefs.getString(KEY_ACTIVE_TITLE, null)
+        set(value) = prefs.edit().putString(KEY_ACTIVE_TITLE, value).apply()
+
+    var activeConversationUrl: String?
+        get() = prefs.getString(KEY_ACTIVE_URL, null)
+        set(value) = prefs.edit().putString(KEY_ACTIVE_URL, value).apply()
+
+    var activeSessionKey: String?
+        get() = prefs.getString(KEY_ACTIVE_KEY, null)
+        set(value) = prefs.edit().putString(KEY_ACTIVE_KEY, value).apply()
+
+    var lastNotifiedAt: Long
+        get() = prefs.getLong(KEY_NOTIFY_CURSOR, 0L)
+        set(value) = prefs.edit().putLong(KEY_NOTIFY_CURSOR, value).apply()
+
+    fun setMode(conversationId: String, mode: String) {
+        prefs.edit().putString(KEY_MODE_PREFIX + conversationId, mode).apply()
+    }
+
+    fun modeFor(conversationId: String): String? =
+        prefs.getString(KEY_MODE_PREFIX + conversationId, null)
+
+    fun allModes(): Map<String, String> =
+        prefs.all.entries
+            .filter { it.key.startsWith(KEY_MODE_PREFIX) && it.value is String }
+            .associate { it.key.removePrefix(KEY_MODE_PREFIX) to it.value as String }
+
+    fun clearActiveConversation() {
+        prefs.edit()
+            .remove(KEY_ACTIVE_ID)
+            .remove(KEY_ACTIVE_TITLE)
+            .remove(KEY_ACTIVE_URL)
+            .remove(KEY_ACTIVE_KEY)
+            .apply()
+    }
 
     @SuppressLint("ApplySharedPref")
     fun clear() {
@@ -106,5 +176,16 @@ class SecurePrefs(
         const val KEY_BASE = "base_url"
         const val KEY_REPO = "last_repo"
         const val KEY_MODEL = "last_model"
+        const val KEY_BRANCH = "last_branch"
+        const val KEY_DEFAULT_MODE = "default_mode"
+        const val KEY_BACKGROUND = "background_enabled"
+        const val KEY_HAPTICS = "haptics_enabled"
+        const val KEY_BIOMETRIC = "biometric_enabled"
+        const val KEY_ACTIVE_ID = "active_id"
+        const val KEY_ACTIVE_TITLE = "active_title"
+        const val KEY_ACTIVE_URL = "active_url"
+        const val KEY_ACTIVE_KEY = "active_key"
+        const val KEY_NOTIFY_CURSOR = "notify_cursor"
+        const val KEY_MODE_PREFIX = "mode_"
     }
 }

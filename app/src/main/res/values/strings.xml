@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Curhato</string>
+    <string name="shortcut_plan_short">New Plan</string>
+    <string name="shortcut_plan_long">Mulai percakapan Plan</string>
+    <string name="shortcut_code_short">New Code</string>
+    <string name="shortcut_code_long">Mulai percakapan Code</string>
 </resources>

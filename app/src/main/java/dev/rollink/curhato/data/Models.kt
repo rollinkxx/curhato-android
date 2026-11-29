@@ -53,6 +53,7 @@ data class Conversation(
     @SerialName("git_provider") val gitProvider: String? = null,
     @SerialName("llm_model") val llmModel: String? = null,
     @SerialName("agent_kind") val agentKind: String? = null,
+    @SerialName("pr_number") val prNumbers: List<Int> = emptyList(),
     val metrics: Metrics? = null,
     @SerialName("public") val isPublic: Boolean? = null,
     val tags: Map<String, String>? = null,
@@ -129,15 +130,20 @@ data class EventPage(
 )
 
 @Serializable
-data class MessagePart(
-    val type: String = "text",
-    val text: String,
-)
+sealed interface ContentPart
+
+@Serializable
+@SerialName("text")
+data class TextPart(val text: String) : ContentPart
+
+@Serializable
+@SerialName("image")
+data class ImagePart(@SerialName("image_urls") val imageUrls: List<String>) : ContentPart
 
 @Serializable
 data class InitialMessage(
     val role: String = "user",
-    val content: List<MessagePart>,
+    val content: List<ContentPart>,
     val run: Boolean = true,
 )
 
@@ -156,7 +162,7 @@ data class StartConversationBody(
 @Serializable
 data class SendMessageBody(
     val role: String = "user",
-    val content: List<MessagePart>,
+    val content: List<ContentPart>,
     val run: Boolean = true,
 )
 

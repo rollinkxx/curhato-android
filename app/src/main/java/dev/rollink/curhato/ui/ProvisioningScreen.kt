@@ -52,7 +52,11 @@ fun ProvisioningScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(24.dp))
-        ThinkingOrb(76.dp)
+        ThinkingOrb(
+            76.dp,
+            active = state.startTaskError == null,
+            tone = if (state.startTaskError == null) AuroraViolet else AuroraRose,
+        )
         Spacer(Modifier.height(18.dp))
         Text(
             if (state.startTaskError != null) "Provisioning gagal" else "Menyiapkan sandbox",

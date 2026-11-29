@@ -1,5 +1,7 @@
 package dev.rollink.curhato.ui
 
+import android.animation.ValueAnimator
+import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -23,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
@@ -32,9 +35,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
+fun rememberReducedMotion(): Boolean {
+    val context = LocalContext.current
+    return remember {
+        val scale = Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        )
+        scale == 0f || !ValueAnimator.areAnimatorsEnabled()
+    }
+}
+
+@Composable
 fun AuroraBackground(modifier: Modifier = Modifier) {
+    val reduced = rememberReducedMotion()
     val transition = rememberInfiniteTransition(label = "aurora")
-    val drift by transition.animateFloat(
+    val animatedDrift by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -43,6 +60,7 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
         ),
         label = "drift",
     )
+    val drift = if (reduced) 0f else animatedDrift
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -148,7 +166,7 @@ fun AuroraIconButton(
 ) {
     Box(
         modifier = modifier
-            .size(40.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -161,15 +179,17 @@ fun AuroraIconButton(
 fun StatusDot(status: String?, size: Dp = 8.dp) {
     val color = statusColor(status)
     val running = status?.uppercase() in setOf("RUNNING", "STARTING", "WORKING", "WAITING_FOR_SANDBOX")
+    val reduced = rememberReducedMotion()
     val transition = rememberInfiniteTransition(label = "dot")
-    val pulse by transition.animateFloat(
+    val animatedPulse by transition.animateFloat(
         initialValue = 0.8f,
         targetValue = 1.8f,
         animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart),
         label = "pulse",
     )
+    val pulse = if (reduced) 1.8f else animatedPulse
     Canvas(Modifier.size(size * 2.2f)) {
-        if (running) {
+        if (running && !reduced) {
             drawCircle(
                 color = color.copy(alpha = (0.45f * (1.8f - pulse)).coerceIn(0f, 0.45f)),
                 radius = size.toPx() * pulse,
@@ -215,25 +235,32 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ThinkingOrb(size: Dp = 56.dp) {
+fun ThinkingOrb(
+    size: Dp = 56.dp,
+    active: Boolean = true,
+    tone: Color = AuroraTeal,
+) {
+    val reduced = rememberReducedMotion()
     val transition = rememberInfiniteTransition(label = "orb")
-    val angle by transition.animateFloat(
+    val animatedAngle by transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
         label = "angle",
     )
-    val breathe by transition.animateFloat(
+    val animatedBreathe by transition.animateFloat(
         initialValue = 0.92f,
         targetValue = 1.06f,
         animationSpec = infiniteRepeatable(tween(2600), RepeatMode.Reverse),
         label = "breathe",
     )
+    val angle = if (reduced || !active) 0f else animatedAngle
+    val breathe = if (reduced || !active) 1f else animatedBreathe
     Canvas(Modifier.size(size)) {
         val radius = size.toPx() / 2f
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(AuroraTeal.copy(alpha = 0.28f), Color.Transparent),
+                listOf(tone.copy(alpha = if (active) 0.28f else 0.12f), Color.Transparent),
                 center = center,
                 radius = radius,
             ),
@@ -241,14 +268,14 @@ fun ThinkingOrb(size: Dp = 56.dp) {
         )
         rotate(angle) {
             drawCircle(
-                brush = Brush.sweepGradient(listOf(AuroraTeal, AuroraViolet, AuroraRose, AuroraTeal)),
+                brush = Brush.sweepGradient(listOf(tone, AuroraViolet, AuroraRose, tone)),
                 radius = radius * 0.78f * breathe,
                 style = Stroke(width = radius * 0.16f),
             )
         }
         drawCircle(color = Obsidian, radius = radius * 0.52f)
         drawCircle(
-            brush = Brush.radialGradient(listOf(Mist, AuroraTeal, AuroraViolet), center = center, radius = radius * 0.4f),
+            brush = Brush.radialGradient(listOf(Mist, tone, AuroraViolet), center = center, radius = radius * 0.4f),
             radius = radius * 0.34f * breathe,
         )
     }

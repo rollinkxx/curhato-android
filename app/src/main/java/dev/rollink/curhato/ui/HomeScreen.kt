@@ -11,7 +11,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +36,7 @@ import dev.rollink.curhato.data.formatCost
 import dev.rollink.curhato.data.humanStatus
 import dev.rollink.curhato.data.relativeTime
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: UiState,
@@ -109,7 +112,7 @@ fun HomeScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        ThinkingOrb(64.dp)
+                        ThinkingOrb(64.dp, active = state.conversationsLoading)
                         Spacer(Modifier.height(14.dp))
                         Text("Menyinkronkan percakapan…", color = MistFaint, fontSize = 12.sp)
                     }
@@ -132,15 +135,21 @@ fun HomeScreen(
                     }
                 }
                 else -> {
-                    LazyColumn(
-                        Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    PullToRefreshBox(
+                        isRefreshing = state.conversationsLoading,
+                        onRefresh = onRefresh,
+                        modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(state.conversations, key = { it.id }) { conversation ->
-                            ConversationRow(conversation) { onOpen(conversation) }
+                        LazyColumn(
+                            Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(state.conversations, key = { it.id }) { conversation ->
+                                ConversationRow(conversation, state.modes[conversation.id]) { onOpen(conversation) }
+                            }
+                            item { Spacer(Modifier.height(10.dp)) }
                         }
-                        item { Spacer(Modifier.height(10.dp)) }
                     }
                 }
             }
@@ -163,7 +172,54 @@ fun HomeScreen(
 }
 
 @Composable
-private fun ConversationRow(conversation: Conversation, onClick: () -> Unit) {
+fun ConversationListPane(
+    state: UiState,
+    onOpen: (Conversation) -> Unit,
+    onNew: () -> Unit,
+    onSettings: () -> Unit,
+    onSearch: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxHeight().background(Obsidian2)) {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Curhato", color = Mist, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            AuroraIconButton(Icons.Outlined.Settings, "Pengaturan", onSettings)
+            AuroraIconButton(Icons.Outlined.Add, "Percakapan baru", onNew, tint = AuroraTeal)
+        }
+        OutlinedTextField(
+            value = state.search,
+            onValueChange = onSearch,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            singleLine = true,
+            placeholder = { Text("Cari percakapan…", color = MistFaint, fontSize = 12.sp) },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = MistFaint, modifier = Modifier.size(16.dp)) },
+            colors = fieldColors(),
+        )
+        HorizontalDivider(color = Hairline, modifier = Modifier.padding(vertical = 4.dp))
+        if (state.conversations.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(if (state.conversationsLoading) "Menyinkronkan…" else "Belum ada percakapan", color = MistFaint, fontSize = 12.sp)
+            }
+        } else {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(state.conversations, key = { it.id }) { conversation ->
+                    ConversationRow(conversation, state.modes[conversation.id]) { onOpen(conversation) }
+                }
+                item { Spacer(Modifier.height(10.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConversationRow(conversation: Conversation, mode: String?, onClick: () -> Unit) {
     val status = conversation.executionStatus ?: conversation.sandboxStatus
     GlassCard(
         Modifier.fillMaxWidth().clickable(onClick = onClick),
@@ -205,6 +261,13 @@ private fun ConversationRow(conversation: Conversation, onClick: () -> Unit) {
                     Pill(humanStatus(conversation.sandboxStatus), statusColor(conversation.sandboxStatus), dot = true)
                     Spacer(Modifier.width(5.dp))
                     Pill(humanStatus(status), statusColor(status))
+                    if (mode != null) {
+                        Spacer(Modifier.width(5.dp))
+                        Pill(
+                            if (mode == "plan") "plan" else "code",
+                            if (mode == "plan") AuroraViolet else AuroraTeal,
+                        )
+                    }
                     if ((conversation.metrics?.accumulatedCost ?: 0.0) > 0.0) {
                         Spacer(Modifier.width(5.dp))
                         Pill(formatCost(conversation.metrics?.accumulatedCost), MistFaint)

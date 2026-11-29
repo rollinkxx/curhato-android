@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dev.rollink.curhato.data.ActionItem
 import dev.rollink.curhato.data.ApiException
 import dev.rollink.curhato.data.Branch
+import dev.rollink.curhato.data.CacheStore
 import dev.rollink.curhato.data.Conversation
 import dev.rollink.curhato.data.FileNode
 import dev.rollink.curhato.data.LlmModel
@@ -15,8 +16,11 @@ import dev.rollink.curhato.data.OpenHandsApi
 import dev.rollink.curhato.data.Repository
 import dev.rollink.curhato.data.Role
 import dev.rollink.curhato.data.SecurePrefs
+import dev.rollink.curhato.data.SessionSocket
 import dev.rollink.curhato.data.StartTask
 import dev.rollink.curhato.data.TimelineItem
+import dev.rollink.curhato.service.AgentService
+import dev.rollink.curhato.widget.CurhatoWidgetProvider
 import dev.rollink.curhato.data.actionCount
 import dev.rollink.curhato.data.buildFileTree
 import dev.rollink.curhato.data.latestStatus
@@ -30,11 +34,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import java.io.File
 import java.time.Instant
 import java.io.IOException
 
 enum class Screen { AUTH, HOME, PROVISIONING, CONVERSATION }
+
+enum class Connection { LIVE, CONNECTING, POLLING, OFFLINE }
 
 data class LaunchForm(
     val prompt: String = "",
@@ -67,7 +77,15 @@ data class UiState(
     val timelineLoading: Boolean = false,
     val hasOlder: Boolean = false,
     val oldest: String? = null,
-    val live: Boolean = false,
+    val connection: Connection = Connection.OFFLINE,
+    val streamingText: String = "",
+    val activeMode: String? = null,
+    val modes: Map<String, String> = emptyMap(),
+    val offline: Boolean = false,
+    val backgroundEnabled: Boolean = true,
+    val hapticsEnabled: Boolean = true,
+    val defaultAgentType: String = "plan",
+    val biometricEnabled: Boolean = false,
     val busy: String? = null,
     val error: String? = null,
     val toast: String? = null,
@@ -91,6 +109,7 @@ data class UiState(
     val steps: Int get() = actionCount(timeline)
     val execution: String? get() = latestStatus(timeline) ?: active?.executionStatus
     val sandbox: String? get() = active?.sandboxStatus
+    val live: Boolean get() = connection == Connection.LIVE
 }
 
 class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
@@ -99,13 +118,32 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(UiState(baseUrl = prefs.baseUrl))
     val state: StateFlow<UiState> = _state.asStateFlow()
 
-    private var pollJob: Job? = null
+    private val socket = SessionSocket(OpenHandsApi.defaultClient(), OpenHandsApi.defaultJson())
+    private var streamJob: Job? = null
+    private var catchUpJob: Job? = null
+    private var lastSeq = 0L
+    private val streaming = StringBuilder()
     private var startPollJob: Job? = null
+    private var pendingConversationId: String? = null
+    private var pendingMode: String? = null
     private var searchJob: Job? = null
+    private fun cache() = CacheStore(getApplication(), prefs.email ?: "default")
     private var repoSearchJob: Job? = null
     private var branchSearchJob: Job? = null
 
     init {
+        api.onUnauthorized = {
+            viewModelScope.launch { logout() }
+        }
+        _state.update {
+            it.copy(
+                backgroundEnabled = prefs.backgroundEnabled,
+                hapticsEnabled = prefs.hapticsEnabled,
+                defaultAgentType = prefs.defaultAgentType,
+                biometricEnabled = prefs.biometricEnabled,
+                modes = prefs.allModes(),
+            )
+        }
         bootstrap()
     }
 
@@ -124,6 +162,10 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(booting = false, screen = Screen.HOME, email = me.email, error = null)
                 }
                 loadConversations()
+                pendingConversationId?.let { id ->
+                    pendingConversationId = null
+                    openConversationById(id)
+                }
             } catch (e: Exception) {
                 if (e is ApiException && e.isUnauthorized) {
                     prefs.clear()
@@ -159,9 +201,17 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                         screen = Screen.HOME,
                         busy = null,
                         error = null,
+                        backgroundEnabled = prefs.backgroundEnabled,
+                        hapticsEnabled = prefs.hapticsEnabled,
+                        defaultAgentType = prefs.defaultAgentType,
+                        modes = prefs.allModes(),
                     )
                 }
                 loadConversations()
+                pendingConversationId?.let { id ->
+                    pendingConversationId = null
+                    openConversationById(id)
+                }
             } catch (e: Exception) {
                 _state.update { it.copy(busy = null, error = friendly(e)) }
             }
@@ -169,8 +219,12 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun logout() {
-        pollJob?.cancel()
+        streamJob?.cancel()
+        catchUpJob?.cancel()
         startPollJob?.cancel()
+        AgentService.stop(getApplication())
+        prefs.clearActiveConversation()
+        cache().clear()
         prefs.clear()
         _state.value = UiState(booting = false, screen = Screen.AUTH)
     }
@@ -186,10 +240,16 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun loadConversations(query: String? = null) {
         val token = _state.value.token ?: return
+        cache().loadConversations()?.let { cached ->
+            if (_state.value.conversations.isEmpty()) {
+                _state.update { it.copy(conversations = cached.items, modes = prefs.allModes()) }
+            }
+        }
         viewModelScope.launch {
             _state.update { it.copy(conversationsLoading = true) }
             try {
                 val page = api.listConversations(token, query ?: _state.value.search)
+                cache().saveConversations(page)
                 _state.update {
                     it.copy(
                         conversations = page.items,
@@ -208,7 +268,19 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openConversation(conversation: Conversation) {
-        pollJob?.cancel()
+        streamJob?.cancel()
+        val mode = pendingMode ?: prefs.modeFor(conversation.id)
+        if (mode != null) {
+            prefs.setMode(conversation.id, mode)
+            pendingMode = null
+        }
+        prefs.activeConversationId = conversation.id
+        prefs.activeTitle = conversation.title
+        prefs.activeConversationUrl = conversation.conversationUrl
+        prefs.activeSessionKey = conversation.sessionApiKey
+        prefs.lastNotifiedAt = System.currentTimeMillis()
+        if (prefs.backgroundEnabled) AgentService.start(getApplication())
+        CurhatoWidgetProvider.refresh(getApplication())
         _state.update {
             it.copy(
                 screen = Screen.CONVERSATION,
@@ -217,7 +289,10 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 timelineLoading = true,
                 oldest = null,
                 hasOlder = false,
-                live = true,
+                connection = Connection.CONNECTING,
+                streamingText = "",
+                activeMode = mode ?: prefs.modeFor(conversation.id),
+                modes = prefs.allModes(),
                 inspectorOpen = false,
                 files = emptyList(),
                 fileTree = emptyList(),
@@ -226,13 +301,19 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 error = null,
             )
         }
+        lastSeq = 0L
+        streaming.clear()
         refreshConversation(conversation.id)
         loadInitialEvents(conversation.id)
-        startPolling(conversation.id)
+        startStreaming(conversation.id)
     }
 
     fun openConversationById(id: String) {
-        val token = _state.value.token ?: return
+        val token = _state.value.token
+        if (token == null) {
+            pendingConversationId = id
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(busy = "open") }
             try {
@@ -240,6 +321,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 if (conversation == null) {
                     _state.update { it.copy(busy = null, error = "Percakapan tidak ditemukan.") }
                 } else {
+                    pendingMode?.let { prefs.setMode(conversation.id, it) }
                     _state.update { it.copy(busy = null) }
                     openConversation(conversation)
                 }
@@ -258,11 +340,31 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun refreshActive() {
+        val id = _state.value.active?.id ?: return
+        loadInitialEvents(id)
+        refreshConversation(id)
+    }
+
     private fun loadInitialEvents(id: String) {
         val token = _state.value.token ?: return
+        cache().loadEvents(id)?.let { cached ->
+            val cachedRaw = cached.items.reversed()
+            if (cachedRaw.isNotEmpty()) {
+                _state.update {
+                    it.copy(
+                        timeline = mergeTimeline(it.timeline, normalizeEvents(cachedRaw)),
+                        oldest = cachedRaw.firstOrNull()?.let { e -> e["timestamp"].toString().trim('"') } ?: it.oldest,
+                        hasOlder = cached.nextPageId != null,
+                    )
+                }
+            }
+        }
+        _state.update { it.copy(timelineLoading = true) }
         viewModelScope.launch {
             try {
                 val page = api.events(token, id)
+                cache().saveEvents(id, page)
                 val raw = page.items.reversed()
                 val normalized = normalizeEvents(raw)
                 _state.update {
@@ -271,11 +373,12 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                         timelineLoading = false,
                         oldest = raw.firstOrNull()?.let { e -> e["timestamp"].toString().trim('"') } ?: it.oldest,
                         hasOlder = page.nextPageId != null,
-                        live = true,
+                        connection = if (it.connection == Connection.LIVE) Connection.LIVE else Connection.POLLING,
+                        offline = false,
                     )
                 }
             } catch (e: Exception) {
-                _state.update { it.copy(timelineLoading = false, live = false, error = friendly(e)) }
+                _state.update { it.copy(timelineLoading = false, connection = Connection.OFFLINE, offline = true, error = friendly(e)) }
             }
         }
     }
@@ -305,61 +408,174 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun startPolling(id: String) {
+    private fun startStreaming(id: String) {
         val token = _state.value.token ?: return
-        pollJob?.cancel()
-        pollJob = viewModelScope.launch {
-            var tick = 0
+        streamJob?.cancel()
+        streamJob = viewModelScope.launch {
+            var backoff = 1_000L
             while (isActive) {
-                delay(2000)
-                try {
-                    val page = api.events(token, id)
-                    val normalized = normalizeEvents(page.items.reversed())
-                    _state.update { s ->
-                        val realUserTexts = normalized.filterIsInstance<MessageItem>()
-                            .filter { it.role == Role.USER }.map { it.text }.toSet()
-                        val base = s.timeline.filterNot {
-                            it is MessageItem && it.id.startsWith("local-") && it.text in realUserTexts
-                        }
-                        s.copy(timeline = mergeTimeline(base, normalized), live = true)
-                    }
-                    if (tick % 3 == 0) {
-                        runCatching { api.conversation(token, id) }.getOrNull()?.let { c ->
-                            _state.update { it.copy(active = c) }
-                        }
-                    }
-                } catch (e: Exception) {
-                    if (e is ApiException && e.isUnauthorized) {
-                        logout()
-                        return@launch
-                    }
-                    _state.update { it.copy(live = false) }
+                val conversation = ensureConversation(id)
+                if (conversation == null) {
+                    _state.update { it.copy(connection = Connection.OFFLINE, offline = true) }
+                    delay(3_000)
+                    continue
                 }
-                tick++
+                val key = conversation.sessionApiKey
+                val url = conversation.conversationUrl?.let { SessionSocket.socketUrl(it, id, lastSeq) }
+                if (key.isNullOrBlank() || url == null) {
+                    _state.update { it.copy(connection = Connection.POLLING) }
+                    catchUp(id)
+                    delay(3_000)
+                    continue
+                }
+                _state.update { it.copy(connection = Connection.CONNECTING) }
+                var connected = false
+                val syncJob = launch {
+                    while (isActive) {
+                        delay(10_000)
+                        catchUp(id)
+                    }
+                }
+                val code = socket.run(
+                    url,
+                    key,
+                    onConnected = {
+                        connected = true
+                        _state.update { it.copy(connection = Connection.LIVE, offline = false) }
+                    },
+                ) { frame ->
+                    handleFrame(id, frame)
+                }
+                syncJob.cancel()
+                if (connected) backoff = 1_000L
+                _state.update { it.copy(connection = Connection.POLLING) }
+                catchUp(id)
+                if (code == 4004) refreshConversation(id)
+                delay(backoff)
+                backoff = (backoff * 2).coerceAtMost(15_000L)
             }
         }
     }
 
-    fun send(text: String) {
+    private suspend fun ensureConversation(id: String): Conversation? {
+        val current = _state.value.active
+        if (current?.id == id && !current.conversationUrl.isNullOrBlank() && !current.sessionApiKey.isNullOrBlank()) {
+            return current
+        }
+        val token = _state.value.token ?: return null
+        val fresh = runCatching { api.conversation(token, id) }.getOrNull() ?: return null
+        prefs.activeConversationUrl = fresh.conversationUrl
+        prefs.activeSessionKey = fresh.sessionApiKey
+        prefs.activeTitle = fresh.title
+        _state.update { s -> if (s.active?.id == id) s.copy(active = fresh) else s }
+        return fresh
+    }
+
+    private fun handleFrame(id: String, frame: JsonObject) {
+        when (frame["type"]?.jsonPrimitive?.contentOrNull) {
+            "durable" -> {
+                frame["seq"]?.jsonPrimitive?.longOrNull?.let { if (it > lastSeq) lastSeq = it }
+                val event = frame["event"] as? JsonObject ?: return
+                val normalized = normalizeEvents(listOf(event))
+                val agentMessage = normalized.any { it is MessageItem && it.role == Role.AGENT }
+                _state.update { s ->
+                    val realUserTexts = normalized.filterIsInstance<MessageItem>()
+                        .filter { it.role == Role.USER }.map { it.text }.toSet()
+                    val base = s.timeline.filterNot {
+                        it is MessageItem && it.id.startsWith("local-") && it.text in realUserTexts
+                    }
+                    s.copy(
+                        timeline = mergeTimeline(base, normalized),
+                        streamingText = if (agentMessage) "" else s.streamingText,
+                    )
+                }
+                if (agentMessage) streaming.clear()
+            }
+            "item_started" -> {
+                streaming.clear()
+                _state.update { it.copy(streamingText = "") }
+            }
+            "delta" -> {
+                if (frame["kind"]?.jsonPrimitive?.contentOrNull == "text") {
+                    val chunk = frame["content"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                    synchronized(streaming) { streaming.append(chunk) }
+                    _state.update { it.copy(streamingText = synchronized(streaming) { streaming.toString() }) }
+                }
+            }
+            "item_aborted" -> {
+                streaming.clear()
+                _state.update { it.copy(streamingText = "") }
+            }
+            "sync" -> {
+                frame["through_seq"]?.jsonPrimitive?.longOrNull?.let { if (it > lastSeq) lastSeq = it }
+                catchUp(id)
+            }
+            "error" -> {
+                _state.update { it.copy(error = frame["detail"]?.jsonPrimitive?.contentOrNull ?: "Aliran data bermasalah.") }
+            }
+        }
+    }
+
+    private fun catchUp(id: String) {
+        if (catchUpJob?.isActive == true) return
+        val token = _state.value.token ?: return
+        catchUpJob = viewModelScope.launch {
+            try {
+                val page = api.events(token, id)
+                cache().saveEvents(id, page)
+                val normalized = normalizeEvents(page.items.reversed())
+                _state.update { s ->
+                    val realUserTexts = normalized.filterIsInstance<MessageItem>()
+                        .filter { it.role == Role.USER }.map { it.text }.toSet()
+                    val base = s.timeline.filterNot {
+                        it is MessageItem && it.id.startsWith("local-") && it.text in realUserTexts
+                    }
+                    s.copy(timeline = mergeTimeline(base, normalized), offline = false)
+                }
+            } catch (e: Exception) {
+                if (e is ApiException && e.isUnauthorized) {
+                    logout()
+                } else {
+                    _state.update { it.copy(offline = true) }
+                }
+            }
+        }
+    }
+
+    fun send(text: String, images: List<String> = emptyList()) {
         val current = _state.value
         val token = current.token ?: return
         val active = current.active ?: return
         val trimmed = text.trim()
-        if (trimmed.isEmpty() || current.busy == "send") return
+        if ((trimmed.isEmpty() && images.isEmpty()) || current.busy == "send") return
         val optimistic = MessageItem(
             id = "local-${System.currentTimeMillis()}",
             timestamp = Instant.now().toString(),
             role = Role.USER,
-            text = trimmed,
+            text = trimmed.ifBlank { "📷 Gambar" },
         )
         _state.update {
             it.copy(timeline = mergeTimeline(it.timeline, listOf(optimistic)), busy = "send", error = null)
         }
+        val idempotencyKey = "curhato-${java.util.UUID.randomUUID()}"
         viewModelScope.launch {
             try {
-                val response = api.sendMessage(token, active.id, trimmed)
-                if (!response.success) {
-                    throw ApiException(400, response.message ?: "Pesan ditolak.")
+                var attempt = 0
+                while (true) {
+                    try {
+                        val response = api.sendMessage(token, active.id, trimmed, idempotencyKey, images)
+                        if (!response.success) {
+                            throw ApiException(400, response.message ?: "Pesan ditolak.")
+                        }
+                        break
+                    } catch (e: Exception) {
+                        if (e is IOException && attempt < 1) {
+                            attempt++
+                            delay(1_200)
+                            continue
+                        }
+                        throw e
+                    }
                 }
                 _state.update { it.copy(busy = null) }
             } catch (e: Exception) {
@@ -372,6 +588,16 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
+    }
+
+    fun runInTerminal(command: String) {
+        val trimmed = command.trim()
+        if (trimmed.isEmpty()) return
+        if (_state.value.activeMode == "plan") {
+            _state.update { it.copy(error = "Mode Plan read-only. Buat percakapan Code untuk menjalankan perintah.") }
+            return
+        }
+        send("Jalankan perintah ini di terminal dan tampilkan output-nya:\n\n```bash\n$trimmed\n```")
     }
 
     fun stop() {
@@ -485,7 +711,10 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(busy = "delete") }
             try {
                 api.deleteConversation(token, active.id)
-                pollJob?.cancel()
+                streamJob?.cancel()
+                catchUpJob?.cancel()
+                AgentService.stop(getApplication())
+                prefs.clearActiveConversation()
                 _state.update {
                     it.copy(
                         conversations = it.conversations.filterNot { c -> c.id == active.id },
@@ -523,13 +752,27 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
     fun back() {
         when (_state.value.screen) {
             Screen.CONVERSATION -> {
-                pollJob?.cancel()
-                _state.update { it.copy(screen = Screen.HOME, active = null, timeline = emptyList()) }
+                streamJob?.cancel()
+                catchUpJob?.cancel()
+                AgentService.stop(getApplication())
+                prefs.clearActiveConversation()
+                CurhatoWidgetProvider.refresh(getApplication())
+                _state.update { it.copy(screen = Screen.HOME, active = null, timeline = emptyList(), streamingText = "") }
                 loadConversations()
             }
             Screen.PROVISIONING -> cancelProvisioning()
             else -> Unit
         }
+    }
+
+    fun openLaunchWithMode(mode: String) {
+        openLaunch()
+        updateForm { it.copy(agentType = if (mode == "default") "default" else "plan") }
+    }
+
+    fun openLaunchWithPrompt(prompt: String) {
+        openLaunch()
+        updateForm { it.copy(prompt = prompt) }
     }
 
     fun openLaunch() {
@@ -540,6 +783,8 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 prefs.lastRepo ?: ""
             },
             model = current.launch.model.ifBlank { prefs.lastModel ?: "" },
+            branch = current.launch.branch.ifBlank { prefs.lastBranch ?: "" },
+            agentType = prefs.defaultAgentType,
         )
         _state.update { it.copy(launchOpen = true, launch = form, error = null) }
         if (form.models.isEmpty()) loadModels()
@@ -597,6 +842,39 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         if (value == "plan" || value == "default") {
             updateForm { it.copy(agentType = value) }
         }
+    }
+
+    fun setBackgroundEnabled(value: Boolean) {
+        prefs.backgroundEnabled = value
+        _state.update { it.copy(backgroundEnabled = value) }
+        if (value && _state.value.active != null) {
+            AgentService.start(getApplication())
+        } else if (!value) {
+            AgentService.stop(getApplication())
+        }
+    }
+
+    fun setHapticsEnabled(value: Boolean) {
+        prefs.hapticsEnabled = value
+        _state.update { it.copy(hapticsEnabled = value) }
+    }
+
+    fun setDefaultAgentType(value: String) {
+        if (value != "plan" && value != "default") return
+        prefs.defaultAgentType = value
+        _state.update { it.copy(defaultAgentType = value) }
+    }
+
+    fun setBiometricEnabled(value: Boolean) {
+        if (value) {
+            val keyguard = getApplication<Application>().getSystemService(android.app.KeyguardManager::class.java)
+            if (keyguard?.isDeviceSecure != true) {
+                _state.update { it.copy(error = "Atur PIN, pola, atau sidik jari di pengaturan HP terlebih dahulu.") }
+                return
+            }
+        }
+        prefs.biometricEnabled = value
+        _state.update { it.copy(biometricEnabled = value) }
     }
 
     fun selectModel(model: LlmModel) {
@@ -662,6 +940,8 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 if (form.repo.isNotBlank()) prefs.lastRepo = form.repo
                 if (form.model.isNotBlank()) prefs.lastModel = form.model
+                if (form.branch.isNotBlank()) prefs.lastBranch = form.branch
+                pendingMode = form.agentType
                 _state.update {
                     it.copy(
                         busy = null,
@@ -794,7 +1074,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun friendly(e: Throwable): String = when (e) {
-        is ApiException -> e.detail
+        is ApiException -> if (e.status == 429) "Terlalu banyak permintaan. Coba lagi sebentar." else e.detail
         is IllegalArgumentException -> e.message ?: "Input tidak valid."
         is IOException -> "Tidak bisa menghubungi OpenHands. Periksa koneksi."
         else -> e.message ?: "Terjadi kesalahan."

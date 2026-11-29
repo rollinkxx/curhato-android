@@ -2,6 +2,9 @@ package dev.rollink.curhato.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,6 +72,78 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
                     Icon(Icons.Outlined.OpenInNew, contentDescription = null, tint = AuroraTeal, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Kelola token di OpenHands", color = AuroraTeal, fontSize = 12.sp)
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionLabel("Agent & latar belakang")
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Notifikasi background", color = Mist, fontSize = 13.sp)
+                        Text(
+                            "Agent selesai/error saat app ditutup. Butuh izin notifikasi Android 13+.",
+                            color = MistFaint,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
+                        )
+                    }
+                    Switch(
+                        checked = state.backgroundEnabled,
+                        onCheckedChange = vm::setBackgroundEnabled,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Obsidian,
+                            checkedTrackColor = AuroraTeal,
+                            uncheckedThumbColor = MistFaint,
+                            uncheckedTrackColor = GlassStrong,
+                        ),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Haptics", color = Mist, fontSize = 13.sp)
+                        Text("Getaran halus saat tool selesai atau error.", color = MistFaint, fontSize = 10.sp)
+                    }
+                    Switch(
+                        checked = state.hapticsEnabled,
+                        onCheckedChange = vm::setHapticsEnabled,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Obsidian,
+                            checkedTrackColor = AuroraTeal,
+                            uncheckedThumbColor = MistFaint,
+                            uncheckedTrackColor = GlassStrong,
+                        ),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Kunci aplikasi", color = Mist, fontSize = 13.sp)
+                        Text("Minta PIN/sidik jari saat app dibuka kembali.", color = MistFaint, fontSize = 10.sp)
+                    }
+                    Switch(
+                        checked = state.biometricEnabled,
+                        onCheckedChange = vm::setBiometricEnabled,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Obsidian,
+                            checkedTrackColor = AuroraTeal,
+                            uncheckedThumbColor = MistFaint,
+                            uncheckedTrackColor = GlassStrong,
+                        ),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("Default mode Launch pad", color = MistDim, fontSize = 12.sp)
+                Spacer(Modifier.height(5.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ModeChip("Plan", "read-only", state.defaultAgentType == "plan", Modifier.weight(1f)) {
+                        vm.setDefaultAgentType("plan")
+                    }
+                    ModeChip("Code", "eksekusi", state.defaultAgentType != "plan", Modifier.weight(1f)) {
+                        vm.setDefaultAgentType("default")
+                    }
                 }
             }
 
@@ -140,5 +216,32 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
                 TextButton(onClick = { confirmLogout = false }) { Text("Batal", color = MistDim) }
             },
         )
+    }
+}
+
+@Composable
+private fun ModeChip(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (selected) AuroraTeal.copy(alpha = 0.10f) else Glass)
+            .border(
+                1.dp,
+                if (selected) AuroraTeal.copy(alpha = 0.55f) else Hairline,
+                MaterialTheme.shapes.medium,
+            )
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+    ) {
+        Column {
+            Text(title, color = if (selected) Mist else MistDim, fontSize = 12.sp)
+            Text(subtitle, color = MistFaint, fontSize = 9.sp)
+        }
     }
 }

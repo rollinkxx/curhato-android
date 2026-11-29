@@ -22,6 +22,7 @@ class OpenHandsApi(
     private val client: OkHttpClient = defaultClient(),
 ) {
     private val json = defaultJson()
+    var onUnauthorized: (() -> Unit)? = null
 
     suspend fun me(token: String): UserMe =
         json.decodeFromString(execute(request("/api/v1/users/me", token)))
@@ -49,7 +50,7 @@ class OpenHandsApi(
         agentType: String = "default",
     ): StartTask {
         val body = StartConversationBody(
-            initialMessage = InitialMessage(content = listOf(MessagePart(text = prompt))),
+            initialMessage = InitialMessage(content = listOf(TextPart(prompt))),
             title = title?.takeIf { it.isNotBlank() },
             selectedRepository = repository?.takeIf { it.isNotBlank() },
             selectedBranch = branch?.takeIf { it.isNotBlank() },
@@ -87,14 +88,30 @@ class OpenHandsApi(
         )
     }
 
-    suspend fun sendMessage(token: String, id: String, text: String): SendMessageResponse =
+    suspend fun sendMessage(
+        token: String,
+        id: String,
+        text: String,
+        idempotencyKey: String? = null,
+        images: List<String> = emptyList(),
+    ): SendMessageResponse =
         json.decodeFromString(
             execute(
                 request(
                     "/api/v1/app-conversations/$id/send-message",
                     token,
                     method = "POST",
-                    body = json.encodeToString(SendMessageBody(content = listOf(MessagePart(text = text)))),
+                    body = json.encodeToString(
+                        SendMessageBody(
+                            content = buildList {
+                                if (text.isNotBlank()) add(TextPart(text))
+                                if (images.isNotEmpty()) add(ImagePart(images))
+                            },
+                        ),
+                    ),
+                    extraHeaders = idempotencyKey?.takeIf { it.isNotBlank() }
+                        ?.let { mapOf("Idempotency-Key" to it) }
+                        .orEmpty(),
                 ),
             ),
         )
@@ -194,6 +211,7 @@ class OpenHandsApi(
             val req = request("/api/v1/app-conversations/$id/download", token)
             client.newCall(req).execute().use { response ->
                 if (!response.isSuccessful) {
+                    if (response.code == 401) onUnauthorized?.invoke()
                     throw ApiException(response.code, errorDetail(response.body?.string().orEmpty()))
                 }
                 response.body?.bytes() ?: ByteArray(0)
@@ -203,7 +221,10 @@ class OpenHandsApi(
     private suspend fun execute(req: Request): String = withContext(Dispatchers.IO) {
         client.newCall(req).execute().use { response ->
             val body = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw ApiException(response.code, errorDetail(body))
+            if (!response.isSuccessful) {
+                if (response.code == 401) onUnauthorized?.invoke()
+                throw ApiException(response.code, errorDetail(body))
+            }
             body
         }
     }

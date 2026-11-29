@@ -4,6 +4,32 @@ Baseline saat ini: **v0.1.2** (versionCode 3), APK signed, 13 unit test offline 
 
 Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, cakupan, file yang disentuh, kriteria selesai, dan risiko. Urutan P0 → P1 → P2 sengaja dibuat agar “wow” datang dari pengalaman inti lebih dulu, bukan dari menambah tab.
 
+
+## Status batch 0.2.0
+
+| Item | Status | Catatan |
+|---|---|---|
+| P0.1 WebSocket + fallback | Selesai | Streaming delta, reconnect backoff, catch-up REST, status koneksi. |
+| P0.2 Notifikasi background | Selesai | Foreground service polling + WorkManager 15 menit; aksi Buka/Stop. |
+| P0.3 Motion & haptics | Selesai | Orb reaktif, animateItem, haptic, reduced-motion, transisi layar. |
+| P0.4 On-device QA | Sebagian | Job emulator CI + screenshot login; KVM lokal tidak tersedia. |
+| P0.5 Mode badge | Selesai | Mode disimpan per percakapan, tampil di daftar/cockpit, default di Settings. |
+| P0.6 Reliability | Selesai | Offline banner, Idempotency-Key, 401 logout, 429, pull-to-refresh. |
+| P1.1 Highlight + file search | Selesai | Highlighter ringan, line numbers, cari dalam file, wrap. |
+| P1.2 Terminal | Sebagian | Bukan raw shell; perintah dikirim agar agent menjalankannya. |
+| P1.3 Lampiran gambar | Selesai | Maks 4 gambar, kompresi JPEG, data URI, preview. |
+| P1.4 Cache offline | Selesai | Cache daftar + event per pengguna di filesDir. |
+| P1.5 Tablet/foldable | Selesai | Dua panel ≥ 840dp; inspector masih bottom sheet. |
+| P1.6 Setelan model/repo/mode | Selesai | Repo/branch/model terakhir, default mode. |
+| P2.1 Widget/shortcut | Selesai | Widget status + shortcut New Plan/New Code. |
+| P2.2 PR/review | Sebagian | Buka PR di GitHub; approve/merge belum ada endpoint. |
+| P2.3 Localization/a11y | Sebagian | Target sentuh 48dp, RTL, content description; EN penuh belum. |
+| P2.4 Deep link/share | Selesai | `curhato://conversation/{id}` + share teks ke Launch pad. |
+| P2.5 Performance/release | Sebagian | R8 full mode, workflow rilis bertanda tangan; baseline profile belum. |
+| P2.6 Security | Selesai | App lock PIN/biometrik, Dependabot, token tetap di Keystore. |
+
+**Belum selesai / ditunda:** localization EN penuh, baseline profile + macrobenchmark, raw terminal (API tidak tersedia), approve/merge PR (API tidak tersedia), upload berkas non-gambar.
+
 ## Prinsip
 
 1. **Satu momen signature** lebih berharga daripada sepuluh fitur kecil. Fokus: orb + timeline + transisi provisioning → cockpit.

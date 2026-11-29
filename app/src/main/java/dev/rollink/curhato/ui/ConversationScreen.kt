@@ -1,5 +1,10 @@
 package dev.rollink.curhato.ui
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,7 +21,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -24,18 +31,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rollink.curhato.Connection
 import dev.rollink.curhato.CurhatoViewModel
 import dev.rollink.curhato.UiState
 import dev.rollink.curhato.data.ActionItem
 import dev.rollink.curhato.data.ActionStatus
 import dev.rollink.curhato.data.ErrorItem
+import dev.rollink.curhato.data.ImageAttach
 import dev.rollink.curhato.data.MessageItem
 import dev.rollink.curhato.data.Role
 import dev.rollink.curhato.data.StatusItem
@@ -48,8 +62,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConversationScreen(state: UiState, vm: CurhatoViewModel) {
+fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier = Modifier) {
     val active = state.active
     if (active == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -63,6 +78,22 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel) {
     var deleteOpen by remember { mutableStateOf(false) }
     var renameValue by remember { mutableStateOf(active.title ?: "") }
 
+    val haptic = LocalHapticFeedback.current
+    var lastHapticId by remember { mutableStateOf<String?>(state.timeline.lastOrNull { it is ActionItem }?.id) }
+    val latestFinishedAction = state.timeline.lastOrNull {
+        it is ActionItem && it.status != ActionStatus.PENDING
+    } as? ActionItem
+    LaunchedEffect(latestFinishedAction?.id, latestFinishedAction?.status) {
+        val action = latestFinishedAction ?: return@LaunchedEffect
+        if (action.id == lastHapticId) return@LaunchedEffect
+        lastHapticId = action.id
+        if (state.hapticsEnabled) {
+            haptic.performHapticFeedback(
+                if (action.status == ActionStatus.ERROR) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
+            )
+        }
+    }
+
     val listState = rememberLazyListState()
     val atBottom by remember {
         derivedStateOf {
@@ -71,14 +102,15 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel) {
             last == null || last.index >= info.totalItemsCount - 1
         }
     }
-    LaunchedEffect(state.timeline.size) {
-        if (atBottom && state.timeline.isNotEmpty()) {
-            listState.animateScrollToItem(state.timeline.lastIndex)
+    LaunchedEffect(state.timeline.size, state.streamingText.length) {
+        if (atBottom) {
+            val target = state.timeline.size + if (state.streamingText.isNotBlank()) 1 else 0
+            if (target > 0) listState.animateScrollToItem(target - 1)
         }
     }
 
     Column(
-        Modifier
+        modifier
             .fillMaxSize()
             .statusBarsPadding(),
     ) {
@@ -175,14 +207,19 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel) {
                 Spacer(Modifier.width(5.dp))
                 Pill("${state.steps} langkah", AuroraViolet)
             }
+            state.activeMode?.let { mode ->
+                Spacer(Modifier.width(5.dp))
+                Pill(
+                    if (mode == "plan") "plan" else "code",
+                    if (mode == "plan") AuroraViolet else AuroraTeal,
+                )
+            }
             if ((active.metrics?.accumulatedCost ?: 0.0) > 0.0) {
                 Spacer(Modifier.width(5.dp))
                 Pill(formatCost(active.metrics?.accumulatedCost), MistFaint)
             }
-            if (state.live) {
-                Spacer(Modifier.width(5.dp))
-                Pill("live", AuroraTeal, dot = true)
-            }
+            Spacer(Modifier.width(5.dp))
+            Pill(connectionLabel(state.connection), connectionColor(state.connection), dot = true)
             Spacer(Modifier.width(8.dp))
             SmallAction(Icons.Outlined.Article, "Inspector") { vm.openInspector(0) }
             SmallAction(
@@ -229,7 +266,11 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        ThinkingOrb(56.dp)
+                        ThinkingOrb(
+                            56.dp,
+                            active = state.execution == "running",
+                            tone = if (state.execution == "error") AuroraRose else AuroraTeal,
+                        )
                         Spacer(Modifier.height(12.dp))
                         Text("Memuat event…", color = MistFaint, fontSize = 12.sp)
                     }
@@ -248,6 +289,11 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel) {
                     }
                 }
                 else -> {
+                    PullToRefreshBox(
+                        isRefreshing = state.timelineLoading,
+                        onRefresh = vm::refreshActive,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
@@ -264,9 +310,24 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel) {
                             }
                         }
                         items(state.timeline, key = { it.id }) { item ->
-                            TimelineRow(item)
+                            Box(Modifier.animateItem()) { TimelineRow(item) }
+                        }
+                        if (state.streamingText.isNotBlank()) {
+                            item(key = "streaming") {
+                                Box(Modifier.animateItem()) {
+                                TimelineRow(
+                                    MessageItem(
+                                        id = "streaming",
+                                        timestamp = "",
+                                        role = Role.AGENT,
+                                        text = state.streamingText,
+                                    ),
+                                )
+                                }
+                            }
                         }
                         item { Spacer(Modifier.height(4.dp)) }
+                    }
                     }
                 }
             }
@@ -654,8 +715,22 @@ private fun TaskList(item: ActionItem) {
 }
 
 @Composable
-private fun ComposerBar(state: UiState, onSend: (String) -> Unit, onStop: () -> Unit) {
+private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, onStop: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     var text by rememberSaveable { mutableStateOf("") }
+    var attachments by remember { mutableStateOf<List<Pair<Uri, String>>>(emptyList()) }
+    var attachError by remember { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            ImageAttach.readDataUri(context, uri)
+                .onSuccess { data ->
+                    attachments = (attachments + (uri to data)).take(4)
+                    attachError = null
+                }
+                .onFailure { attachError = it.message ?: "Gagal membaca gambar." }
+        }
+    }
     val disabledReason = when (state.sandbox) {
         "STARTING" -> "Sandbox sedang menyala…"
         "PAUSED" -> "Sandbox dijeda. Bangunkan dari bilah atas."
@@ -664,6 +739,14 @@ private fun ComposerBar(state: UiState, onSend: (String) -> Unit, onStop: () -> 
     }
     val running = state.execution == "running"
     val sending = state.busy == "send"
+    val canSend = (text.isNotBlank() || attachments.isNotEmpty()) && disabledReason == null
+    fun submit() {
+        if (!canSend) return
+        onSend(text, attachments.map { it.second })
+        text = ""
+        attachments = emptyList()
+        attachError = null
+    }
 
     Column(
         Modifier
@@ -672,7 +755,47 @@ private fun ComposerBar(state: UiState, onSend: (String) -> Unit, onStop: () -> 
             .navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
+        if (attachments.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                attachments.forEach { (uri, _) ->
+                    Box {
+                        val bitmap = remember(uri) { ImageAttach.preview(context, uri) }
+                        if (bitmap != null) {
+                            Image(
+                                bitmap = bitmap.asImageBitmap(),
+                                contentDescription = "Lampiran gambar",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)),
+                            )
+                        } else {
+                            Box(Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)).background(GlassStrong))
+                        }
+                        Box(
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(Obsidian)
+                                .clickable { attachments = attachments.filterNot { it.first == uri } },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Hapus gambar", tint = Mist, modifier = Modifier.size(11.dp))
+                        }
+                    }
+                }
+            }
+        }
+        attachError?.let {
+            Text(it, color = AuroraRose, fontSize = 10.sp, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        }
         Row(verticalAlignment = Alignment.Bottom) {
+            AuroraIconButton(
+                icon = Icons.Outlined.Image,
+                label = "Lampirkan gambar",
+                onClick = { picker.launch("image/*") },
+                enabled = disabledReason == null && attachments.size < 4,
+                modifier = Modifier.padding(end = 4.dp),
+            )
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
@@ -684,14 +807,7 @@ private fun ComposerBar(state: UiState, onSend: (String) -> Unit, onStop: () -> 
                 },
                 colors = fieldColors(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(
-                    onSend = {
-                        if (text.isNotBlank() && disabledReason == null) {
-                            onSend(text)
-                            text = ""
-                        }
-                    },
-                ),
+                keyboardActions = KeyboardActions(onSend = { submit() }),
             )
             Spacer(Modifier.width(8.dp))
             if (running) {
@@ -701,7 +817,10 @@ private fun ComposerBar(state: UiState, onSend: (String) -> Unit, onStop: () -> 
                         .clip(CircleShape)
                         .background(AuroraRose.copy(alpha = 0.14f))
                         .border(1.dp, AuroraRose.copy(alpha = 0.4f), CircleShape)
-                        .clickable(onClick = onStop),
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onStop()
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Outlined.Stop, contentDescription = "Stop", tint = AuroraRose, modifier = Modifier.size(20.dp))
@@ -712,16 +831,10 @@ private fun ComposerBar(state: UiState, onSend: (String) -> Unit, onStop: () -> 
                         .size(50.dp)
                         .clip(CircleShape)
                         .background(
-                            if (text.isNotBlank() && disabledReason == null) {
-                                Brush.linearGradient(listOf(AuroraTeal, AuroraViolet))
-                            } else {
-                                Brush.linearGradient(listOf(GlassStrong, GlassStrong))
-                            },
+                            if (canSend) Brush.linearGradient(listOf(AuroraTeal, AuroraViolet))
+                            else Brush.linearGradient(listOf(GlassStrong, GlassStrong)),
                         )
-                        .clickable(enabled = text.isNotBlank() && disabledReason == null) {
-                            onSend(text)
-                            text = ""
-                        },
+                        .clickable(enabled = canSend) { submit() },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (sending) {
@@ -730,7 +843,7 @@ private fun ComposerBar(state: UiState, onSend: (String) -> Unit, onStop: () -> 
                         Icon(
                             Icons.Outlined.ArrowUpward,
                             contentDescription = "Kirim",
-                            tint = if (text.isNotBlank() && disabledReason == null) Obsidian else MistFaint,
+                            tint = if (canSend) Obsidian else MistFaint,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -738,7 +851,7 @@ private fun ComposerBar(state: UiState, onSend: (String) -> Unit, onStop: () -> 
             }
         }
         Text(
-            disabledReason ?: "Enter untuk kirim · pesan optimistis, rollback bila gagal",
+            disabledReason ?: "Enter untuk kirim · maks 4 gambar · pesan optimistis, rollback bila gagal",
             color = MistFaint,
             fontSize = 9.5.sp,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp),
@@ -747,6 +860,20 @@ private fun ComposerBar(state: UiState, onSend: (String) -> Unit, onStop: () -> 
 }
 
 private fun JsonObject?.str(key: String): String? = (this?.get(key) as? JsonPrimitive)?.contentOrNull
+
+private fun connectionLabel(connection: Connection): String = when (connection) {
+    Connection.LIVE -> "live"
+    Connection.CONNECTING -> "connecting"
+    Connection.POLLING -> "polling"
+    Connection.OFFLINE -> "offline"
+}
+
+private fun connectionColor(connection: Connection) = when (connection) {
+    Connection.LIVE -> AuroraTeal
+    Connection.CONNECTING -> AuroraViolet
+    Connection.POLLING -> AuroraAmber
+    Connection.OFFLINE -> AuroraRose
+}
 
 private fun actionIcon(kind: String) = when {
     kind.startsWith("Terminal") -> Icons.Outlined.Terminal

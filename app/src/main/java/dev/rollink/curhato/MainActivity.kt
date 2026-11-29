@@ -1,22 +1,62 @@
 package dev.rollink.curhato
 
+import android.Manifest
+import android.app.KeyguardManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModelProvider
+import dev.rollink.curhato.data.SecurePrefs
+import dev.rollink.curhato.service.Notifications
 import dev.rollink.curhato.ui.CurhatoApp
 import dev.rollink.curhato.ui.CurhatoTheme
 
 class MainActivity : ComponentActivity() {
+    private val vm: CurhatoViewModel by lazy { ViewModelProvider(this)[CurhatoViewModel::class.java] }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        requestNotificationPermission()
         setContent {
             CurhatoTheme {
-                val vm: CurhatoViewModel = viewModel()
                 CurhatoApp(vm)
             }
+        }
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent == null) return
+        intent.getStringExtra(Notifications.EXTRA_CONVERSATION_ID)?.let(vm::openConversationById)
+        intent.data?.takeIf { it.scheme == "curhato" && it.host == "conversation" }
+            ?.lastPathSegment
+            ?.let(vm::openConversationById)
+        intent.getStringExtra("shortcut")?.let(vm::openLaunchWithMode)
+        if (intent.action == Intent.ACTION_SEND) {
+            intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let(vm::openLaunchWithPrompt)
+        }
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
         }
     }
 }

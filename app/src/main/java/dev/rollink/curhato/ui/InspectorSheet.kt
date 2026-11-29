@@ -1,5 +1,7 @@
 package dev.rollink.curhato.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,12 +17,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -111,7 +115,7 @@ fun InspectorSheet(state: UiState, vm: CurhatoViewModel) {
             Box(Modifier.weight(1f)) {
                 when (state.inspectorTab) {
                     0 -> FilesTab(state, vm)
-                    1 -> TerminalTab(state)
+                    1 -> TerminalTab(state, vm)
                     2 -> MetricsTab(state)
                     else -> InfoTab(state)
                 }
@@ -226,6 +230,8 @@ private fun FileRow(
 @Composable
 private fun FileViewer(state: UiState, vm: CurhatoViewModel) {
     val clipboard = LocalClipboardManager.current
+    var query by rememberSaveable(state.openFile) { mutableStateOf("") }
+    var wrap by rememberSaveable(state.openFile) { mutableStateOf(true) }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
@@ -248,6 +254,24 @@ private fun FileViewer(state: UiState, vm: CurhatoViewModel) {
             )
             AuroraIconButton(Icons.Outlined.Close, "Tutup file", vm::closeFile)
         }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Cari di file…", color = MistFaint, fontSize = 11.sp) },
+                singleLine = true,
+                modifier = Modifier.weight(1f).padding(end = 4.dp),
+            )
+            AuroraIconButton(
+                Icons.Outlined.WrapText,
+                if (wrap) "Matikan wrap" else "Aktifkan wrap",
+                { wrap = !wrap },
+                tint = if (wrap) AuroraTeal else MistFaint,
+            )
+        }
         HorizontalDivider(color = Hairline)
         when {
             state.fileLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -260,29 +284,38 @@ private fun FileViewer(state: UiState, vm: CurhatoViewModel) {
                 Text("File lebih dari 500 KB. Salin lewat tombol di atas.", color = MistFaint, fontSize = 12.sp)
             }
             else -> Box(Modifier.fillMaxSize()) {
-                FileCodeView(state.fileContent)
+                FileCodeView(
+                    content = state.fileContent,
+                    path = state.openFile,
+                    query = query,
+                    wrap = wrap,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun TerminalTab(state: UiState) {
+private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
+    var command by rememberSaveable { mutableStateOf("") }
     val commands = state.timeline.filterIsInstance<ActionItem>()
         .filter { it.actionKind.startsWith("Terminal") }
-    if (commands.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            EmptyState(
-                icon = Icons.Outlined.Terminal,
-                title = "Belum ada terminal",
-                description = "Perintah bash yang dijalankan agent akan terkumpul di sini.",
-            )
+    Column(Modifier.fillMaxSize()) {
+        if (state.activeMode == "plan") {
+            Row(
+                Modifier.fillMaxWidth().background(AuroraViolet.copy(alpha = 0.08f)).padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Mode Plan read-only. Buat percakapan Code untuk menjalankan perintah.",
+                    color = AuroraViolet,
+                    fontSize = 11.sp,
+                )
+            }
         }
-        return
-    }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(10.dp),
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(commands, key = { it.id }) { item ->
@@ -306,6 +339,32 @@ private fun TerminalTab(state: UiState) {
                     AnsiText(item.observationText ?: if (item.status == dev.rollink.curhato.data.ActionStatus.PENDING) "menjalankan…" else "")
                 }
             }
+        }
+    }
+
+        Row(
+            Modifier.fillMaxWidth().padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = command,
+                onValueChange = { command = it },
+                placeholder = { Text("Minta agent menjalankan perintah…", color = MistFaint, fontSize = 11.sp) },
+                singleLine = true,
+                enabled = state.activeMode != "plan",
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(6.dp))
+            AuroraIconButton(
+                Icons.Outlined.Send,
+                "Minta agent menjalankan",
+                {
+                    vm.runInTerminal(command)
+                    command = ""
+                },
+                enabled = command.isNotBlank() && state.activeMode != "plan",
+                tint = AuroraTeal,
+            )
         }
     }
 }
@@ -436,6 +495,26 @@ private fun InfoTab(state: UiState) {
         InfoRow("Dibuat", relativeTime(c.createdAt), clipboard, mono = false)
         InfoRow("Diperbarui", relativeTime(c.updatedAt), clipboard, mono = false)
         InfoRow("Langkah", "${state.steps}", clipboard, mono = false)
+        if (c.prNumbers.isNotEmpty()) {
+            val context = LocalContext.current
+            Spacer(Modifier.height(10.dp))
+            c.prNumbers.forEach { pr ->
+                val repo = c.selectedRepository
+                if (repo != null) {
+                    TextButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$repo/pull/$pr")),
+                                )
+                            }
+                        },
+                    ) {
+                        Text("Buka PR #$pr di GitHub", color = AuroraTeal, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
     }
 }
 

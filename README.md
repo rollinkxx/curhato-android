@@ -2,11 +2,11 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.1.2** (versionCode 3)
+- **Package:** `rollink.curhato` · versi **0.2.0** (versionCode 4)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
-- **Ukuran APK:** ~1,4 MiB
-- **APK rilis:** [curhato-0.1.2.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.1.2/curhato-0.1.2.apk)
-- **SHA-256 APK:** `461a1519ce1de80a0dab05378827964043ef4b5f055f051c2d748350c8721012`
+- **Ukuran APK:** ~1,54 MiB
+- **APK rilis:** [curhato-0.2.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.2.0/curhato-0.2.0.apk)
+- **SHA-256 APK:** `821343a399948117fe70c8a4cb8cc0d8d2dab26745201b59da264ea340cec515`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
@@ -18,13 +18,30 @@ adb install -r curhato-0.1.0.apk
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
 
+## Baru di 0.2.0
+
+Batch P0–P2 dalam satu rilis:
+
+- **Real-time WebSocket** + streaming teks, reconnect backoff, fallback polling, status `LIVE / CONNECTING / POLLING / OFFLINE`.
+- **Notifikasi background** + foreground service + WorkManager catch-up; aksi Buka dan Stop dari notifikasi.
+- **Motion & haptics**: orb reaktif, kartu timeline beranimasi, haptic saat tool selesai/error, transisi provisioning → cockpit, reduced-motion.
+- **Offline cache** daftar percakapan + transkrip; buka cepat lalu sync.
+- **Syntax highlighting** (Kotlin/Java/JS/TS/Python/JSON/YAML/Markdown), pencarian dalam file, line numbers, wrap toggle.
+- **Lampiran gambar** (maks 4, kompres JPEG, data URI) dengan preview.
+- **Tablet/foldable**: dua panel daftar + cockpit pada lebar ≥ 840dp.
+- **App shortcuts** (New Plan / New Code), **widget** status percakapan, **deep link** `curhato://conversation/{id}`, dan **share target** teks.
+- **App lock** PIN/sidik jari, **R8 full mode**, workflow rilis bertanda tangan, Dependabot.
+- **Badge mode** Plan/Code di cockpit dan daftar, default mode di Settings.
+- **Terminal tab** bisa meminta agent menjalankan perintah (bukan raw shell; lihat batasan).
+
 ## Pakai
 
 1. Buat token di [OpenHands → Settings → API Keys](https://app.all-hands.dev/settings/api-keys).
-2. Buka Curhato, tempel token, **Masuk**. Token diverifikasi ke `/api/v1/users/me` dan disegel AES-GCM di Android Keystore.
+2. Buka Curhato, tempel token, **Masuk**. Token diverifikasi ke `/api/v1/users/me` dan disegel AES-GCM di Android Keystore. Izinkan notifikasi agar agent bisa memberi tahu saat app ditutup.
 3. **Percakapan baru** → tulis prompt, pilih **Plan/Code**, repo/branch/model (opsional) → **Launch agent**.
 4. Pantau timeline live: pesan, tool call terminal, diff file, rencana tugas, biaya, dan status.
-5. Inspector menyediakan **Files**, **Terminal**, **Metrics**, dan **Info**. Menu ⋮ menyediakan pause/bangunkan sandbox, pause/lanjutkan percakapan, share, rename, unduh trajectory, dan hapus.
+5. Inspector menyediakan **Files** (highlight + cari + wrap), **Terminal** (minta agent menjalankan perintah), **Metrics**, dan **Info** (termasuk tautan PR). Menu ⋮ menyediakan pause/bangunkan sandbox, pause/lanjutkan percakapan, share, rename, unduh trajectory, dan hapus.
+6. Di tablet, daftar percakapan dan cockpit tampil berdampingan. Widget/shortcut tersedia dari launcher.
 
 ## Mode agent: Code vs Plan
 
@@ -137,7 +154,7 @@ keyPassword=...
 
 ## Test
 
-13 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
+18 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
 
 - normalisasi `MessageEvent`, `ActionEvent` + `ObservationEvent`, status, error, security risk,
 - dedupe/merge timeline berdasarkan `tool_call_id`,
@@ -163,18 +180,22 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 - Path file ditolak jika absolut, mengandung `..`, backslash, atau NUL.
 - Tidak ada API key OpenHands yang ditanam di APK atau repo.
 
-## Batasan 0.1.2
+## Batasan 0.2.0
 
-- Live timeline memakai polling 2 detik (belum WebSocket); tetap dedupe dan merge dengan benar.
-- Belum ada notifikasi latar/foreground service.
-- Belum ada lampiran gambar/voice.
-- Syntax highlighting file masih monospace polos; diff dan ANSI sudah berwarna.
+- WebSocket memakai fallback polling; jika runtime menutup socket, status berubah ke `POLLING`.
+- Notifikasi background memakai polling service + WorkManager 15 menit; OEM battery saver ekstrem masih bisa membunuhnya.
+- **Terminal** bukan raw shell: OpenHands runtime tidak mengekspos endpoint bash, jadi perintah dikirim sebagai pesan agar agent menjalankannya.
+- **PR** hanya bisa dibuka di GitHub; approve/merge belum diekspos API.
+- Lampiran berupa gambar; berkas non-gambar belum diunggah ke workspace.
+- **Localization EN penuh belum selesai**; UI utama masih Indonesia. Infrastruktur resource ada untuk nama aplikasi/shortcut.
+- **Baseline profile/macrobenchmark** belum digenerate; R8 full mode dan startup trace sudah aktif.
+- Screenshot emulator CI saat ini menguji layar login; alur cockpit memerlukan token.
 - Memerlukan koneksi ke OpenHands Cloud.
 - Mode hanya bisa dipilih saat percakapan dibuat; tidak ada switch di tengah percakapan.
 
 ## Roadmap
 
-Rencana P0–P2 ada di [ROADMAP.md](ROADMAP.md). P0 fokus pada real-time stream, notifikasi background, motion/haptics, on-device QA, badge mode, dan reliability — sebelum menambah fitur P1/P2.
+Status batch 0.2.0: **P0 selesai**, **P1 selesai**, **P2 sebagian besar** (localization EN penuh dan baseline profile menyusul). Detail di [ROADMAP.md](ROADMAP.md).
 
 ## Lisensi
 

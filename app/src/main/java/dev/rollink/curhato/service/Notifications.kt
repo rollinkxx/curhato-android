@@ -1,0 +1,126 @@
+package dev.rollink.curhato.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.core.app.NotificationCompat
+import dev.rollink.curhato.MainActivity
+import dev.rollink.curhato.R
+
+object Notifications {
+    const val CHANNEL_SERVICE = "agent_service"
+    const val CHANNEL_EVENTS = "agent_events"
+    const val SERVICE_ID = 3101
+    const val EXTRA_CONVERSATION_ID = "dev.rollink.curhato.CONVERSATION_ID"
+    const val ACTION_STOP = "dev.rollink.curhato.action.STOP"
+    private const val EVENT_ID_BASE = 4100
+    private val posted = java.util.Collections.synchronizedSet(mutableSetOf<Int>())
+
+    fun ensureChannels(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val service = NotificationChannel(
+            CHANNEL_SERVICE,
+            "Pemantau agent",
+            NotificationManager.IMPORTANCE_MIN,
+        ).apply {
+            description = "Notifikasi senyap saat Curhato memantau agent di latar belakang."
+            setShowBadge(false)
+            setSound(null, null)
+            enableVibration(false)
+        }
+        val events = NotificationChannel(
+            CHANNEL_EVENTS,
+            "Aktivitas agent",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = "Agent selesai, error, atau mengirim balasan saat aplikasi ditutup."
+            enableVibration(true)
+        }
+        manager.createNotificationChannel(service)
+        manager.createNotificationChannel(events)
+    }
+
+    fun serviceNotification(context: Context): Notification =
+        NotificationCompat.Builder(context, CHANNEL_SERVICE)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Curhato")
+            .setContentText("Memantau agent di latar belakang")
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setOngoing(true)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setContentIntent(openApp(context, null))
+            .build()
+
+    fun notifyEvent(
+        context: Context,
+        conversationId: String,
+        title: String?,
+        text: String,
+        done: Boolean = false,
+    ) {
+        if (!notificationsEnabled(context)) return
+        ensureChannels(context)
+        val safeTitle = title?.takeIf { it.isNotBlank() } ?: "Curhato"
+        val preview = text.replace('\n', ' ').take(240).ifBlank { "Ada aktivitas baru dari agent." }
+        val notification = NotificationCompat.Builder(context, CHANNEL_EVENTS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF5EEAD4.toInt())
+            .setContentTitle(safeTitle)
+            .setContentText(preview)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(preview))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(false)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setContentIntent(openApp(context, conversationId))
+            .addAction(0, "Stop", stopAction(context, conversationId))
+            .apply { if (done) setSubText("Selesai") }
+            .build()
+        val id = EVENT_ID_BASE + conversationId.hashCode().and(0x0FFFFFFF)
+        posted += id
+        context.getSystemService(NotificationManager::class.java)?.notify(id, notification)
+    }
+
+    fun clearEvents(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        synchronized(posted) { posted.toList() }.forEach(manager::cancel)
+        posted.clear()
+    }
+
+    fun openApp(context: Context, conversationId: String?): PendingIntent {
+        val identity = conversationId ?: "none"
+        val intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .setData(Uri.parse("curhato://conversation/${Uri.encode(identity)}"))
+        if (conversationId != null) intent.putExtra(EXTRA_CONVERSATION_ID, conversationId)
+        return PendingIntent.getActivity(
+            context,
+            conversationId?.hashCode() ?: 0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun stopAction(context: Context, conversationId: String): PendingIntent {
+        val intent = Intent(context, AgentService::class.java)
+            .setAction(ACTION_STOP)
+            .putExtra(EXTRA_CONVERSATION_ID, conversationId)
+        return PendingIntent.getService(
+            context,
+            conversationId.hashCode() + 1,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun notificationsEnabled(context: Context): Boolean =
+        runCatching { androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled() }
+            .getOrDefault(false)
+}

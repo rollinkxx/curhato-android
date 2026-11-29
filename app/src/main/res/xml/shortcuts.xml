@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_plan"
+        android:enabled="true"
+        android:icon="@drawable/ic_notification"
+        android:shortcutShortLabel="@string/shortcut_plan_short"
+        android:shortcutLongLabel="@string/shortcut_plan_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="rollink.curhato"
+            android:targetClass="rollink.curhato.MainActivity">
+            <extra android:name="shortcut" android:value="plan" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="new_code"
+        android:enabled="true"
+        android:icon="@drawable/ic_notification"
+        android:shortcutShortLabel="@string/shortcut_code_short"
+        android:shortcutLongLabel="@string/shortcut_code_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="rollink.curhato"
+            android:targetClass="rollink.curhato.MainActivity">
+            <extra android:name="shortcut" android:value="default" />
+        </intent>
+    </shortcut>
+</shortcuts>

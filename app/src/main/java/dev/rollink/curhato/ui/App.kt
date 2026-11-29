@@ -3,6 +3,12 @@ package dev.rollink.curhato.ui
 import android.app.Activity
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Snackbar
@@ -12,17 +18,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.rollink.curhato.CurhatoViewModel
 import dev.rollink.curhato.Screen
 
 @Composable
-fun CurhatoApp(vm: CurhatoViewModel) {
+fun CurhatoApp(
+    vm: CurhatoViewModel,
+    locked: Boolean = false,
+    onUnlock: () -> Unit = {},
+) {
     val state by vm.state.collectAsStateWithLifecycle()
+    if (locked && state.token != null) {
+        LockScreen(onUnlock)
+        return
+    }
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
 
@@ -59,10 +75,17 @@ fun CurhatoApp(vm: CurhatoViewModel) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Obsidian)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Obsidian)) {
+        val wide = maxWidth >= 840.dp
         AuroraBackground()
-        Box(Modifier.fillMaxSize()) {
-            when (state.screen) {
+        AnimatedContent(
+            targetState = state.screen,
+            transitionSpec = {
+                (fadeIn(tween(260)) + scaleIn(initialScale = 0.985f)) togetherWith fadeOut(tween(160))
+            },
+            label = "screen",
+        ) { screen ->
+            when (screen) {
                 Screen.AUTH -> AuthScreen(state, vm::login)
                 Screen.HOME -> HomeScreen(
                     state = state,
@@ -77,7 +100,38 @@ fun CurhatoApp(vm: CurhatoViewModel) {
                     onCancel = vm::cancelProvisioning,
                     onRetry = vm::launch,
                 )
-                Screen.CONVERSATION -> ConversationScreen(state, vm)
+                Screen.CONVERSATION -> if (wide) {
+                    Row(Modifier.fillMaxSize()) {
+                        ConversationListPane(
+                            state = state,
+                            onOpen = vm::openConversation,
+                            onNew = vm::openLaunch,
+                            onSettings = vm::openSettings,
+                            onSearch = vm::setSearch,
+                            modifier = Modifier.width(340.dp),
+                        )
+                        ConversationScreen(state, vm, Modifier.weight(1f))
+                    }
+                } else {
+                    ConversationScreen(state, vm)
+                }
+            }
+        }
+
+        if (state.offline && state.screen != Screen.AUTH) {
+            Row(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 6.dp, start = 12.dp, end = 12.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
+                    .background(AuroraRose.copy(alpha = 0.14f))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AuroraRose))
+                Spacer(Modifier.width(6.dp))
+                Text("Offline — menampilkan data terakhir", color = AuroraRose, fontSize = 10.sp)
             }
         }
 
@@ -109,6 +163,35 @@ fun CurhatoApp(vm: CurhatoViewModel) {
                     Text("Memulihkan sesi…", color = MistFaint)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LockScreen(onUnlock: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Obsidian)) {
+        AuroraBackground()
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            ThinkingOrb(78.dp, active = false, tone = AuroraViolet)
+            Spacer(Modifier.height(22.dp))
+            Text("Curhato terkunci", color = Mist, fontSize = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Token dan percakapan Anda dilindungi. Verifikasi untuk melanjutkan.",
+                color = MistFaint,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+            )
+            Spacer(Modifier.height(22.dp))
+            GradientButton(
+                text = "Buka dengan PIN/biometrik",
+                onClick = onUnlock,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
