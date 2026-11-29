@@ -41,8 +41,8 @@ Lima kelas input/kegagalan yang paling mungkin membuat pengguna kecewa dan harus
 - **v0.3.0 sudah rilis** (versionCode 6, SHA `6800ae8e...`): image fix, Photo Picker, AppError, redaksi token, diff, terminal.
 - **v0.2.1** juga rilis khusus image fix (versionCode 5).
 - 35 test (34 offline + 1 live opsional) lulus, lint bersih, CI hijau.
-- **Dua masalah baru ditemukan:** `PickVisualMedia` hanya bisa memilih **1 gambar**, dan setelah dipilih **preview gambar tidak tampil**. Belum ada fix.
-- **Target berikutnya:** hotfix **0.3.1** untuk multi-select 2–4 gambar + preview dari data URI.
+- **Tiga masalah baru ditemukan:** `PickVisualMedia` hanya bisa memilih **1 gambar**, setelah dipilih **preview tidak tampil**, dan **Enter langsung mengirim** sehingga tidak bisa membuat baris baru. Belum ada fix.
+- **Target berikutnya:** hotfix **0.3.1** untuk multi-select 2–4 gambar, preview dari data URI, dan composer multi-baris.
 - Job emulator CI tetap manual (`workflow_dispatch`).
 
 ## Definition of Wow (release gate)
@@ -62,7 +62,7 @@ Curhato baru boleh disebut "sangat wow" jika semua ini terpenuhi:
 | Fase | Versi | Hasil | Gate |
 |---|---|---|---|
 | 0. Stop the bleeding | 0.2.1 | Upload gambar benar-benar bekerja + QA matrix | Tidak ada P0/P1 |
-| 0.5 Batch + preview | 0.3.1 | Pilih 2–4 gambar sekaligus + preview terlihat | Batch + preview + 5th-image gate |
+| 0.5 Batch + preview + multiline | 0.3.1 | Pilih 2–4 gambar, preview terlihat, Enter = baris baru | Batch + preview + multiline gate |
 | 1. Trustworthy core | 0.3.x | Error taxonomy, redaction, real-time contract, background reliability | Contract + background lulus |
 | 2. Wow feel | 0.4.x | Motion system, signature transition, adaptive inspector, live widget | 60 fps + screenshot |
 | 3. Depth | 0.5.x | Attachment non-gambar (jika API), command palette, diff/search/risk | Fitur tidak setengah jadi |
@@ -185,6 +185,67 @@ Run: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
 Expected: PASS.
 
 **Acceptance:** preview muncul untuk JPG/PNG/HEIC/AVIF; tidak ada kotak kosong tanpa penjelasan; payload tetap terkirim meskipun preview gagal.
+
+## Task H3: Enter = baris baru, bukan kirim
+
+**Kenapa:** `ComposerBar` memakai `KeyboardOptions(imeAction = ImeAction.Send)` + `KeyboardActions(onSend = { submit() })`. Akibatnya Enter mengirim pesan dan pengguna tidak bisa menulis prompt multi-baris. Prompt coding hampir selalu butuh newline.
+
+**Files:**
+- Create: `app/src/main/java/dev/rollink/curhato/ui/MessageField.kt`
+- Modify: `app/src/main/java/dev/rollink/curhato/ui/ConversationScreen.kt` (`ComposerBar`)
+- Test: `app/src/androidTest/java/dev/rollink/curhato/MessageFieldTest.kt`
+
+**Interfaces:**
+```kotlin
+@Composable
+fun MessageField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onSend: () -> Unit,
+    enabled: Boolean,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+)
+```
+- `MessageField` memakai `OutlinedTextField` dengan `singleLine = false`, `maxLines = 5`, `imeAction = ImeAction.Default`, dan **tanpa** `KeyboardActions(onSend)`.
+- Enter biasa = newline. `Ctrl+Enter` (keyboard fisik) = kirim; tombol panah = kirim.
+
+- [ ] **Step 1: Tulis instrumented test yang gagal**
+
+`MessageFieldTest` dengan `createComposeRule`:
+- `performTextInput("baris 1")`, `pressKey(Key.Enter)`, `performTextInput("baris 2")`;
+- assert nilai state mengandung `"baris 1
+baris 2"`;
+- assert `onSend` belum dipanggil;
+- klik tombol kirim di test host → assert `onSend` dipanggil.
+
+Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.rollink.curhato.MessageFieldTest`
+Expected: FAIL karena `MessageField` belum ada.
+
+- [ ] **Step 2: Implementasikan `MessageField`**
+
+Gunakan `OutlinedTextField` multi-line, `ImeAction.Default`, `maxLines = 5`, dan `Modifier.onPreviewKeyEvent` untuk `Key.Enter && isCtrlPressed` → `onSend()`. Jangan pasang `KeyboardActions(onSend)`.
+
+- [ ] **Step 3: Ganti input di `ComposerBar`**
+
+Ganti `OutlinedTextField` langsung dengan `MessageField`; pertahankan tombol kirim yang sudah ada. Ubah hint menjadi: `"Enter = baris baru · Ctrl+Enter = kirim · maks 4 gambar"`.
+
+- [ ] **Step 4: Test + lint + build**
+
+Run:
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+```
+Expected: PASS.
+
+- [ ] **Step 5: Uji manual**
+
+- Ketik 3 baris, Enter di tengah, pastikan tidak terkirim.
+- Kirim lewat tombol; isi pesan mempertahankan newline.
+- Keyboard fisik: Ctrl+Enter mengirim; Enter membuat baris baru.
+- Keyboard virtual: tombol Enter membuat baris baru.
+
+**Acceptance:** Enter tidak pernah mengirim; newline tersimpan di pesan; tombol kirim dan Ctrl+Enter mengirim; tidak ada regresi pada attachment.
 
 ---
 
