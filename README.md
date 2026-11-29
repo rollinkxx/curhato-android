@@ -2,11 +2,11 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.1.0** (versionCode 1)
+- **Package:** `rollink.curhato` · versi **0.1.1** (versionCode 2)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
 - **Ukuran APK:** ~1,4 MiB
-- **APK rilis:** [curhato-0.1.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.1.0/curhato-0.1.0.apk)
-- **SHA-256 APK:** `c057e5fc37f0a0422eff0c374ab4157e7b02cda15f5ded5f31686663999d5894`
+- **APK rilis:** [curhato-0.1.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.1.1/curhato-0.1.1.apk)
+- **SHA-256 APK:** `2e00d42b731fd17f5cbb4a7e112accffc5c42d13c00ac13ac1cabf38e95cd1d6`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
@@ -152,7 +152,7 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 - Path file ditolak jika absolut, mengandung `..`, backslash, atau NUL.
 - Tidak ada API key OpenHands yang ditanam di APK atau repo.
 
-## Batasan 0.1.0
+## Batasan 0.1.1
 
 - Live timeline memakai polling 2 detik (belum WebSocket); tetap dedupe dan merge dengan benar.
 - Belum ada notifikasi latar/foreground service.

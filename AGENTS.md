@@ -38,6 +38,6 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 - Never put `OPENHANDS_API_KEY` or a Vercel token in source, Gradle files, or committed env files.
 - Release signing credentials live only in gitignored `keystore.properties`.
 
-## Known limits (0.1.0)
+## Known limits (0.1.1)
 
 Polling 2s (no WebSocket), no background notifications, no image attachments, no syntax highlighting.
