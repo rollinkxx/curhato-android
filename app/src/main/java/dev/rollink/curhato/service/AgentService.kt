@@ -9,6 +9,7 @@ import android.os.IBinder
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.rollink.curhato.CurhatoApplication
+import dev.rollink.curhato.data.ApiException
 import dev.rollink.curhato.data.ErrorItem
 import dev.rollink.curhato.data.MessageItem
 import dev.rollink.curhato.data.OpenHandsApi
@@ -17,6 +18,7 @@ import dev.rollink.curhato.data.SecurePrefs
 import dev.rollink.curhato.data.StatusItem
 import dev.rollink.curhato.data.eventTime
 import dev.rollink.curhato.data.normalizeEvents
+import dev.rollink.curhato.widget.CurhatoWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -64,10 +66,16 @@ class AgentService : Service() {
             prefs.lastNotifiedAt = cursor
         }
         while (scope.isActive) {
+            cursor = maxOf(cursor, prefs.lastNotifiedAt)
             val id = prefs.activeConversationId
             if (id.isNullOrBlank()) break
-            val page = runCatching { api.events(token, id) }.getOrNull()
-            if (page == null) {
+            val page = try {
+                api.events(token, id)
+            } catch (e: Exception) {
+                if (e is ApiException && e.isUnauthorized) {
+                    stopSelf()
+                    return
+                }
                 delay(5_000)
                 continue
             }
@@ -75,6 +83,7 @@ class AgentService : Service() {
             if (fresh.isNotEmpty()) {
                 cursor = fresh.maxOf { eventTime(it.timestamp) }
                 prefs.lastNotifiedAt = cursor
+                CurhatoWidgetProvider.refresh(this)
                 if (!CurhatoApplication.foreground) {
                     val title = prefs.activeTitle
                     val error = fresh.filterIsInstance<ErrorItem>().lastOrNull()

@@ -123,7 +123,7 @@ fun CurhatoApp(
                 Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(top = 6.dp, start = 12.dp, end = 12.dp)
+                    .padding(top = 56.dp, start = 12.dp, end = 12.dp)
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
                     .background(AuroraRose.copy(alpha = 0.14f))
                     .padding(horizontal = 10.dp, vertical = 5.dp),

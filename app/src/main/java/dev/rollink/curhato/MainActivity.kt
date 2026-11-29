@@ -42,10 +42,11 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
-        intent.getStringExtra(Notifications.EXTRA_CONVERSATION_ID)?.let(vm::openConversationById)
-        intent.data?.takeIf { it.scheme == "curhato" && it.host == "conversation" }
+        val extraId = intent.getStringExtra(Notifications.EXTRA_CONVERSATION_ID)
+        val deepLinkId = intent.data
+            ?.takeIf { it.scheme == "curhato" && it.host == "conversation" }
             ?.lastPathSegment
-            ?.let(vm::openConversationById)
+        (extraId ?: deepLinkId)?.let(vm::openConversationById)
         intent.getStringExtra("shortcut")?.let(vm::openLaunchWithMode)
         if (intent.action == Intent.ACTION_SEND) {
             intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let(vm::openLaunchWithPrompt)

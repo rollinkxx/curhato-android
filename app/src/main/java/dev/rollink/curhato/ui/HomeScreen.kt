@@ -101,7 +101,11 @@ fun HomeScreen(
             Spacer(Modifier.width(8.dp))
             Pill("${state.conversations.size}", MistFaint)
             Spacer(Modifier.weight(1f))
-            Pill("online", AuroraTeal, dot = true)
+            Pill(
+                homeConnectionLabel(state.offline),
+                if (state.offline) AuroraRose else AuroraTeal,
+                dot = true,
+            )
         }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -258,8 +262,10 @@ private fun ConversationRow(conversation: Conversation, mode: String?, onClick: 
                 )
                 Spacer(Modifier.height(7.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Pill(humanStatus(conversation.sandboxStatus), statusColor(conversation.sandboxStatus), dot = true)
-                    Spacer(Modifier.width(5.dp))
+                    if (shouldShowSandboxPill(conversation.sandboxStatus, status)) {
+                        Pill(humanStatus(conversation.sandboxStatus), statusColor(conversation.sandboxStatus), dot = true)
+                        Spacer(Modifier.width(5.dp))
+                    }
                     Pill(humanStatus(status), statusColor(status))
                     if (mode != null) {
                         Spacer(Modifier.width(5.dp))

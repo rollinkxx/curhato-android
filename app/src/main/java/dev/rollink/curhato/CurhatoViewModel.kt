@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.rollink.curhato.data.ActionItem
 import dev.rollink.curhato.data.ApiException
+import dev.rollink.curhato.data.AppError
 import dev.rollink.curhato.data.toAppError
 import dev.rollink.curhato.data.userMessage
 import dev.rollink.curhato.data.Branch
@@ -129,6 +130,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
     private var pendingConversationId: String? = null
     private var pendingMode: String? = null
     private var searchJob: Job? = null
+    private var conversationsRequest = 0
     private fun cache() = CacheStore(getApplication(), prefs.email ?: "default")
     private var repoSearchJob: Job? = null
     private var branchSearchJob: Job? = null
@@ -242,6 +244,8 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun loadConversations(query: String? = null) {
         val token = _state.value.token ?: return
+        val effectiveQuery = query ?: _state.value.search
+        val requestId = ++conversationsRequest
         cache().loadConversations()?.let { cached ->
             if (_state.value.conversations.isEmpty()) {
                 _state.update { it.copy(conversations = cached.items, modes = prefs.allModes()) }
@@ -250,12 +254,14 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.update { it.copy(conversationsLoading = true) }
             try {
-                val page = api.listConversations(token, query ?: _state.value.search)
-                cache().saveConversations(page)
+                val page = api.listConversations(token, effectiveQuery)
+                if (requestId != conversationsRequest) return@launch
+                if (effectiveQuery.isBlank()) cache().saveConversations(page)
                 _state.update {
                     it.copy(
                         conversations = page.items,
                         conversationsLoading = false,
+                        offline = false,
                         error = null,
                     )
                 }
@@ -264,7 +270,15 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                     logout()
                     return@launch
                 }
-                _state.update { it.copy(conversationsLoading = false, error = friendly(e)) }
+                if (requestId != conversationsRequest) return@launch
+                val mapped = e.toAppError()
+                _state.update {
+                    it.copy(
+                        conversationsLoading = false,
+                        offline = mapped is AppError.Network,
+                        error = mapped.userMessage(),
+                    )
+                }
             }
         }
     }
@@ -966,7 +980,12 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         val token = _state.value.token ?: return
         startPollJob?.cancel()
         startPollJob = viewModelScope.launch {
+            val deadline = SystemClock.elapsedRealtime() + 5 * 60_000L
             while (isActive) {
+                if (SystemClock.elapsedRealtime() > deadline) {
+                    _state.update { it.copy(startTaskError = "Provisioning timeout. Coba lagi.") }
+                    return@launch
+                }
                 delay(2000)
                 try {
                     val task = api.startTask(token, taskId) ?: continue
@@ -974,7 +993,9 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                     when (task.status) {
                         "READY" -> {
                             val id = task.appConversationId
-                            if (id != null) {
+                            if (id == null) {
+                                _state.update { it.copy(startTaskError = "Percakapan tidak terbentuk. Coba lagi.") }
+                            } else {
                                 startPollJob?.cancel()
                                 openConversationById(id)
                             }

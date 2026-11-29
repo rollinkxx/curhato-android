@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,6 +15,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -102,7 +104,13 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
         }
     }
 
-    val listState = rememberLazyListState()
+    val listState = rememberSaveable(active.id, saver = LazyListState.Saver) { LazyListState() }
+    var initialJumpDone by rememberSaveable(active.id) { mutableStateOf(false) }
+    var hasNewMessages by rememberSaveable(active.id) { mutableStateOf(false) }
+    var lastItemId by remember(active.id) { mutableStateOf<String?>(null) }
+    var forceScroll by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val window = TimelineWindow(state.hasOlder, state.timeline.size, state.streamingText.isNotBlank())
     val atBottom by remember {
         derivedStateOf {
             val info = listState.layoutInfo
@@ -208,8 +216,10 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                 .padding(horizontal = 12.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Pill(humanStatus(state.sandbox), statusColor(state.sandbox), dot = true)
-            Spacer(Modifier.width(5.dp))
+            if (shouldShowSandboxPill(state.sandbox, state.execution)) {
+                Pill(humanStatus(state.sandbox), statusColor(state.sandbox), dot = true)
+                Spacer(Modifier.width(5.dp))
+            }
             Pill(humanStatus(state.execution), statusColor(state.execution))
             if (state.steps > 0) {
                 Spacer(Modifier.width(5.dp))
@@ -339,9 +349,32 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                     }
                 }
             }
+            if (hasNewMessages) {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            listState.animateScrollToItem(window.lastItemIndex)
+                            hasNewMessages = false
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = AuroraTeal, contentColor = Obsidian),
+                ) {
+                    Icon(Icons.Outlined.ArrowDownward, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Pesan baru", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
 
-        ComposerBar(state, onSend = vm::send, onStop = vm::stop)
+        ComposerBar(
+            state,
+            onSend = { text, images ->
+                forceScroll = true
+                vm.send(text, images)
+            },
+            onStop = vm::stop,
+        )
     }
 
     if (renameOpen) {
@@ -530,7 +563,11 @@ private fun MessageImage(url: String) {
             when {
                 url.startsWith("data:image") -> ImageAttach.previewDataUri(url)
                 url.startsWith("http") -> runCatching {
-                    URL(url).openStream().use { BitmapFactory.decodeStream(it) }
+                    val connection = URL(url).openConnection().apply {
+                        connectTimeout = 10_000
+                        readTimeout = 20_000
+                    }
+                    connection.getInputStream().use { BitmapFactory.decodeStream(it) }
                 }.getOrNull()
                 else -> null
             }
@@ -886,10 +923,14 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
                 draft.attachments.forEach { attachment ->
                     Box {
-                        val bitmap = remember(attachment.dataUri) { ImageAttach.previewDataUri(attachment.dataUri) }
-                        if (bitmap != null) {
+                        var preview by remember(attachment.dataUri) { mutableStateOf<Bitmap?>(null) }
+                        LaunchedEffect(attachment.dataUri) {
+                            preview = withContext(Dispatchers.IO) { ImageAttach.previewDataUri(attachment.dataUri) }
+                        }
+                        val previewImage = preview
+                        if (previewImage != null) {
                             Image(
-                                bitmap = bitmap.asImageBitmap(),
+                                bitmap = previewImage.asImageBitmap(),
                                 contentDescription = "Lampiran gambar",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)),

@@ -116,11 +116,12 @@ object Notifications {
     }
 
     fun openApp(context: Context, conversationId: String?): PendingIntent {
-        val identity = conversationId ?: "none"
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .setData(Uri.parse("curhato://conversation/${Uri.encode(identity)}"))
-        if (conversationId != null) intent.putExtra(EXTRA_CONVERSATION_ID, conversationId)
+        if (conversationId != null) {
+            intent.setData(Uri.parse("curhato://conversation/${Uri.encode(conversationId)}"))
+            intent.putExtra(EXTRA_CONVERSATION_ID, conversationId)
+        }
         return PendingIntent.getActivity(
             context,
             conversationId?.hashCode() ?: 0,
