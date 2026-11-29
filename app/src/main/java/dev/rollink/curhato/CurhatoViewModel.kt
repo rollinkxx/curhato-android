@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dev.rollink.curhato.data.ActionItem
 import dev.rollink.curhato.data.ApiException
 import dev.rollink.curhato.data.AppError
+import dev.rollink.curhato.data.ConversationDataRepository
 import dev.rollink.curhato.data.toAppError
 import dev.rollink.curhato.data.userMessage
 import dev.rollink.curhato.data.Branch
@@ -134,6 +135,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
     private var searchJob: Job? = null
     private var conversationsRequest = 0
     private fun cache() = CacheStore(getApplication(), prefs.email ?: "default")
+    private fun repo() = ConversationDataRepository(api, cache())
     private var repoSearchJob: Job? = null
     private var branchSearchJob: Job? = null
 
@@ -258,9 +260,8 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.update { it.copy(conversationsLoading = true) }
             try {
-                val page = api.listConversations(token, effectiveQuery)
+                val page = repo().list(token, effectiveQuery)
                 if (requestId != conversationsRequest) return@launch
-                if (effectiveQuery.isBlank()) cache().saveConversations(page)
                 _state.update {
                     it.copy(
                         conversations = page.items,
@@ -337,7 +338,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.update { it.copy(busy = "open") }
             try {
-                val conversation = api.conversation(token, id)
+                val conversation = repo().conversation(token, id)
                 if (conversation == null) {
                     _state.update { it.copy(busy = null, error = "Percakapan tidak ditemukan.") }
                 } else {
@@ -354,7 +355,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
     private fun refreshConversation(id: String) {
         val token = _state.value.token ?: return
         viewModelScope.launch {
-            runCatching { api.conversation(token, id) }.getOrNull()?.let { conversation ->
+            runCatching { repo().conversation(token, id) }.getOrNull()?.let { conversation ->
                 _state.update { it.copy(active = conversation) }
             }
         }
@@ -383,8 +384,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(timelineLoading = true) }
         viewModelScope.launch {
             try {
-                val page = api.events(token, id)
-                cache().saveEvents(id, page)
+                val page = repo().events(token, id)
                 val raw = page.items.reversed()
                 val normalized = normalizeEvents(raw)
                 _state.update {
@@ -411,7 +411,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.update { it.copy(busy = "older") }
             try {
-                val page = api.events(token, id, before = current.oldest)
+                val page = repo().events(token, id, before = current.oldest)
                 val raw = page.items.reversed()
                 val older = normalizeEvents(raw)
                 _state.update {
@@ -483,7 +483,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
             return current
         }
         val token = _state.value.token ?: return null
-        val fresh = runCatching { api.conversation(token, id) }.getOrNull() ?: return null
+        val fresh = runCatching { repo().conversation(token, id) }.getOrNull() ?: return null
         prefs.activeConversationUrl = fresh.conversationUrl
         prefs.activeSessionKey = fresh.sessionApiKey
         prefs.activeTitle = fresh.title
@@ -541,8 +541,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         val token = _state.value.token ?: return
         catchUpJob = viewModelScope.launch {
             try {
-                val page = api.events(token, id)
-                cache().saveEvents(id, page)
+                val page = repo().events(token, id)
                 val normalized = normalizeEvents(page.items.reversed())
                 _state.update { s ->
                     val realUserTexts = normalized.filterIsInstance<MessageItem>()
@@ -584,7 +583,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 var attempt = 0
                 while (true) {
                     try {
-                        val response = api.sendMessage(token, active.id, trimmed, idempotencyKey, images)
+                        val response = repo().sendMessage(token, active.id, trimmed, idempotencyKey, images)
                         if (!response.success) {
                             throw ApiException(400, response.message ?: "Pesan ditolak.")
                         }
@@ -955,7 +954,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.update { it.copy(busy = "launch", error = null) }
             try {
-                val task = api.startConversation(
+                val task = repo().startConversation(
                     token = token,
                     prompt = form.prompt.trim(),
                     title = form.title,
@@ -997,7 +996,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 delay(2000)
                 try {
-                    val task = api.startTask(token, taskId) ?: continue
+                    val task = repo().startTask(token, taskId) ?: continue
                     _state.update { it.copy(startTask = task) }
                     when (task.status) {
                         "READY" -> {

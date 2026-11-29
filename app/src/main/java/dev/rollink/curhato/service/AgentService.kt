@@ -86,14 +86,8 @@ class AgentService : Service() {
                 CurhatoWidgetProvider.refresh(this)
                 if (!CurhatoApplication.foreground) {
                     val title = prefs.activeTitle
-                    val error = fresh.filterIsInstance<ErrorItem>().lastOrNull()
-                    val agent = fresh.filterIsInstance<MessageItem>().lastOrNull { it.role == Role.AGENT }
-                    val status = fresh.filterIsInstance<StatusItem>().lastOrNull()?.status
-                    when {
-                        error != null -> Notifications.notifyEvent(this, id, title, error.detail, done = true)
-                        agent != null -> Notifications.notifyEvent(this, id, title, agent.text)
-                        status == "finished" -> Notifications.notifyEvent(this, id, title, "Agent selesai.", done = true)
-                        status == "error" -> Notifications.notifyEvent(this, id, title, "Agent mengalami error.", done = true)
+                    decideNotification(fresh)?.let { decision ->
+                        Notifications.notifyEvent(this, id, title, decision.text, done = decision.done)
                     }
                 }
             }

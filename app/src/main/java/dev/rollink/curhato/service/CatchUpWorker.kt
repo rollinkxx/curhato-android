@@ -38,14 +38,8 @@ class CatchUpWorker(
         CurhatoWidgetProvider.refresh(applicationContext)
         if (!CurhatoApplication.foreground) {
             val title = prefs.activeTitle
-            val error = fresh.filterIsInstance<ErrorItem>().lastOrNull()
-            val agent = fresh.filterIsInstance<MessageItem>().lastOrNull { it.role == Role.AGENT }
-            val status = fresh.filterIsInstance<StatusItem>().lastOrNull()?.status
-            when {
-                error != null -> Notifications.notifyEvent(applicationContext, id, title, error.detail, done = true)
-                agent != null -> Notifications.notifyEvent(applicationContext, id, title, agent.text)
-                status == "finished" -> Notifications.notifyEvent(applicationContext, id, title, "Agent selesai.", done = true)
-                status == "error" -> Notifications.notifyEvent(applicationContext, id, title, "Agent mengalami error.", done = true)
+            decideNotification(fresh)?.let { decision ->
+                Notifications.notifyEvent(applicationContext, id, title, decision.text, done = decision.done)
             }
         }
         return Result.success()
