@@ -1,9 +1,13 @@
 # Curhato Android — Roadmap & Plan (P0–P2)
 
-Baseline saat ini: **v0.3.1** (versionCode 7), APK signed, 41 unit test offline + 1 live contract test, lint bersih, CI hijau. Aplikasi sudah native, memakai data OpenHands asli, punya Plan/Code, timeline, composer, inspector, dan kontrol runtime.
+Baseline saat ini: **v0.3.2** (versionCode 8), APK signed, 43 unit test offline + 1 live contract test, lint bersih, CI hijau. Aplikasi sudah native, memakai data OpenHands asli, punya Plan/Code, timeline, composer, inspector, dan kontrol runtime.
 
 Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, cakupan, file yang disentuh, kriteria selesai, dan risiko. Urutan P0 → P1 → P2 sengaja dibuat agar “wow” datang dari pengalaman inti lebih dulu, bukan dari menambah tab.
 
+
+## Status 0.3.2 (released)
+- **Image timeline**: `MessageItem.images` + `contentImages`; render data URI/HTTPS; optimistic preview.
+- 44 test (43 offline + 1 live), lint bersih, APK signed, CI hijau.
 
 ## Status 0.3.1 (released)
 - **Batch photo picker**: `PickMultipleVisualMedia(maxItems = 4)` + `ComposerDraft.withAttachments`; 2–4 gambar.

@@ -38,10 +38,10 @@ Lima kelas input/kegagalan yang paling mungkin membuat pengguna kecewa dan harus
 
 ## Current State (2026-11-29)
 
-- **v0.3.1 sudah rilis** (versionCode 7, SHA `ff5f1d00...`): batch gambar, preview data URI, composer multi-baris, notifikasi baru, readability relief, runtime action fix.
-- **v0.3.0** (versionCode 6) dan **v0.2.1** tetap tersedia.
-- 42 test (41 offline + 1 live opsional) lulus, lint bersih, CI hijau.
-- **H1–H6 selesai.** Sisa: tema System/Light/Dark + typography system di **0.4.0**, motion/adaptive/widget, localization, baseline profile.
+- **v0.3.2 sudah rilis** (versionCode 8, SHA `9312781a...`): render gambar di timeline + optimistic preview.
+- **v0.3.1** (versionCode 7), **v0.3.0** (6), **v0.2.1** (5) tetap tersedia.
+- 44 test (43 offline + 1 live opsional) lulus, lint bersih, CI hijau.
+- **H1–H7 selesai.** Sisa: tema System/Light/Dark + typography system di **0.4.0**, motion/adaptive/widget, localization, baseline profile.
 - Job emulator CI tetap manual (`workflow_dispatch`).
 
 ## Definition of Wow (release gate)
@@ -386,6 +386,28 @@ Expected: PASS.
 - Ulangi setelah app background/foreground.
 
 **Acceptance:** Stop/Pause/Run memakai URL tunggal yang benar; tidak ada 404; status runtime berubah; test URL lulus.
+
+---
+
+# Hotfix 0.3.2 — Render Image Messages
+
+## Task H7: Tampilkan gambar di timeline
+
+**Kenapa:** API sudah menerima `image_urls` (diverifikasi `200 success`), tetapi `contentText` mengubah image menjadi literal `[gambar]` dan `MessageItem` tidak punya field gambar. Gambar terkirim, hanya tidak pernah dirender.
+
+**Files:**
+- Modify: `data/Timeline.kt` — `MessageItem.images`, `contentImages`, parsing MessageEvent.
+- Modify: `CurhatoViewModel.kt` — optimistic message membawa `images`.
+- Modify: `ui/ConversationScreen.kt` — `MessageImage` dari data URI/HTTPS.
+- Test: `TimelineImageTest.kt`.
+
+- [x] `contentImages` mengekstrak `image_urls`.
+- [x] Image-only message tidak dibuang.
+- [x] Bubble merender gambar + placeholder jika gagal.
+- [x] Optimistic preview dari `dataUri`.
+- [x] 44 test, lint, signed APK 0.3.2.
+
+**Acceptance:** pesan gambar tampil sebagai gambar, bukan `[gambar]`; teks + gambar bisa tampil bersama; gambar gagal menampilkan placeholder.
 
 ---
 
