@@ -1,6 +1,7 @@
 package dev.rollink.curhato.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -269,6 +271,31 @@ fun LaunchSheet(
             )
 
             Spacer(Modifier.height(14.dp))
+            SectionLabel("Mode")
+            Spacer(Modifier.height(5.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ModeOption(
+                    title = "Plan",
+                    subtitle = "Baca kode + tulis PLAN.md",
+                    selected = form.agentType == "plan",
+                    modifier = Modifier.weight(1f),
+                ) { vm.setAgentType("plan") }
+                ModeOption(
+                    title = "Code",
+                    subtitle = "Terminal + edit source",
+                    selected = form.agentType != "plan",
+                    modifier = Modifier.weight(1f),
+                ) { vm.setAgentType("default") }
+            }
+            Spacer(Modifier.height(5.dp))
+            Text(
+                "Plan bersifat read-only untuk source. Mode dipilih saat percakapan dibuat dan tidak bisa diubah di tengah percakapan.",
+                color = MistFaint,
+                fontSize = 9.5.sp,
+                lineHeight = 14.sp,
+            )
+
+            Spacer(Modifier.height(14.dp))
             SectionLabel("Repository")
             Spacer(Modifier.height(5.dp))
             OutlinedTextField(
@@ -391,6 +418,45 @@ fun LaunchSheet(
                 fontSize = 10.sp,
                 lineHeight = 15.sp,
             )
+        }
+    }
+}
+
+@Composable
+private fun ModeOption(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(if (selected) AuroraTeal.copy(alpha = 0.10f) else Glass)
+            .border(
+                1.dp,
+                if (selected) AuroraTeal.copy(alpha = 0.55f) else Hairline,
+                MaterialTheme.shapes.medium,
+            )
+            .clickable(onClick = onClick)
+            .padding(11.dp),
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    color = if (selected) Mist else MistDim,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f),
+                )
+                if (selected) {
+                    Icon(Icons.Outlined.Check, contentDescription = null, tint = AuroraTeal, modifier = Modifier.size(14.dp))
+                }
+            }
+            Spacer(Modifier.height(2.dp))
+            Text(subtitle, color = MistFaint, fontSize = 9.5.sp, lineHeight = 13.sp)
         }
     }
 }

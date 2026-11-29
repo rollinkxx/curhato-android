@@ -42,6 +42,7 @@ data class LaunchForm(
     val repo: String = "",
     val branch: String = "",
     val model: String = "",
+    val agentType: String = "plan",
     val repoQuery: String = "",
     val branchQuery: String = "",
     val repos: List<Repository> = emptyList(),
@@ -592,6 +593,12 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setModel(value: String) = updateForm { it.copy(model = value) }
 
+    fun setAgentType(value: String) {
+        if (value == "plan" || value == "default") {
+            updateForm { it.copy(agentType = value) }
+        }
+    }
+
     fun selectModel(model: LlmModel) {
         updateForm { it.copy(model = model.id) }
     }
@@ -651,6 +658,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                     repository = form.repo,
                     branch = form.branch,
                     model = form.model,
+                    agentType = form.agentType,
                 )
                 if (form.repo.isNotBlank()) prefs.lastRepo = form.repo
                 if (form.model.isNotBlank()) prefs.lastModel = form.model

@@ -46,6 +46,7 @@ class OpenHandsApi(
         repository: String?,
         branch: String?,
         model: String?,
+        agentType: String = "default",
     ): StartTask {
         val body = StartConversationBody(
             initialMessage = InitialMessage(content = listOf(MessagePart(text = prompt))),
@@ -54,6 +55,7 @@ class OpenHandsApi(
             selectedBranch = branch?.takeIf { it.isNotBlank() },
             gitProvider = repository?.takeIf { it.isNotBlank() }?.let { "github" },
             llmModel = model?.takeIf { it.isNotBlank() },
+            agentType = agentType,
         )
         return json.decodeFromString(
             execute(

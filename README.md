@@ -2,11 +2,11 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.1.1** (versionCode 2)
+- **Package:** `rollink.curhato` · versi **0.1.2** (versionCode 3)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
 - **Ukuran APK:** ~1,4 MiB
-- **APK rilis:** [curhato-0.1.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.1.1/curhato-0.1.1.apk)
-- **SHA-256 APK:** `2e00d42b731fd17f5cbb4a7e112accffc5c42d13c00ac13ac1cabf38e95cd1d6`
+- **APK rilis:** [curhato-0.1.2.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.1.2/curhato-0.1.2.apk)
+- **SHA-256 APK:** `461a1519ce1de80a0dab05378827964043ef4b5f055f051c2d748350c8721012`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
@@ -22,15 +22,26 @@ Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown ap
 
 1. Buat token di [OpenHands → Settings → API Keys](https://app.all-hands.dev/settings/api-keys).
 2. Buka Curhato, tempel token, **Masuk**. Token diverifikasi ke `/api/v1/users/me` dan disegel AES-GCM di Android Keystore.
-3. **Percakapan baru** → tulis prompt, pilih repo/branch/model (opsional) → **Launch agent**.
+3. **Percakapan baru** → tulis prompt, pilih **Plan/Code**, repo/branch/model (opsional) → **Launch agent**.
 4. Pantau timeline live: pesan, tool call terminal, diff file, rencana tugas, biaya, dan status.
 5. Inspector menyediakan **Files**, **Terminal**, **Metrics**, dan **Info**. Menu ⋮ menyediakan pause/bangunkan sandbox, pause/lanjutkan percakapan, share, rename, unduh trajectory, dan hapus.
+
+## Mode agent: Code vs Plan
+
+Selector **Mode** ada di Launch pad dan **default-nya Plan**:
+
+| Mode | Nilai API | Yang bisa dilakukan |
+|---|---|---|
+| **Plan** | `agent_type: "plan"` | Hanya **Glob**, **Grep**, dan editor **`PLAN.md`**. Source code tidak diubah dan terminal tidak dijalankan — aman untuk menelusuri bagian yang perlu disesuaikan. |
+| **Code** | `agent_type: "default"` | Agent penuh: terminal, edit file, test, git, dan eksekusi lainnya. |
+
+Mode dipilih **saat percakapan dibuat**. OpenHands tidak menyediakan endpoint untuk mengubah `agent_type` pada percakapan yang sudah berjalan, jadi untuk pindah mode mulai percakapan baru.
 
 ## Fitur
 
 - **Auth token** OpenHands dengan verifikasi nyata + penyimpanan terenkripsi di perangkat.
 - **Daftar & cari percakapan**, status sandbox/execution, biaya, waktu relatif.
-- **Launch pad**: prompt, judul, pencarian repo GitHub, branch (default dari repo), dan model OpenHands.
+- **Launch pad**: prompt, judul, **mode Code/Plan (default Plan)**, pencarian repo GitHub, branch (default dari repo), dan model OpenHands.
 - **Provisioning nyata**: tahap `WAITING_FOR_SANDBOX` → `PREPARING_REPOSITORY` → … → `READY`, dengan polling start-task.
 - **Timeline live** (polling 2 detik, cursor berbasis timestamp):
   - bubble user/agent dengan markdown ringan + code fence,
@@ -126,7 +137,7 @@ keyPassword=...
 
 ## Test
 
-11 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
+13 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
 
 - normalisasi `MessageEvent`, `ActionEvent` + `ObservationEvent`, status, error, security risk,
 - dedupe/merge timeline berdasarkan `tool_call_id`,
@@ -152,13 +163,14 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 - Path file ditolak jika absolut, mengandung `..`, backslash, atau NUL.
 - Tidak ada API key OpenHands yang ditanam di APK atau repo.
 
-## Batasan 0.1.1
+## Batasan 0.1.2
 
 - Live timeline memakai polling 2 detik (belum WebSocket); tetap dedupe dan merge dengan benar.
 - Belum ada notifikasi latar/foreground service.
 - Belum ada lampiran gambar/voice.
 - Syntax highlighting file masih monospace polos; diff dan ANSI sudah berwarna.
 - Memerlukan koneksi ke OpenHands Cloud.
+- Mode hanya bisa dipilih saat percakapan dibuat; tidak ada switch di tengah percakapan.
 
 ## Lisensi
 

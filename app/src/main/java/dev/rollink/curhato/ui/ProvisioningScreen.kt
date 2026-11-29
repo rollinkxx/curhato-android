@@ -74,12 +74,20 @@ fun ProvisioningScreen(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
-        Text(
-            "${state.startTask?.status ?: "menghubungkan"} · ${elapsed}s",
-            color = MistFaint,
-            fontFamily = MonoFamily,
-            fontSize = 10.5.sp,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Pill(
+                if (state.launch.agentType == "plan") "plan · read-only" else "code · eksekusi",
+                if (state.launch.agentType == "plan") AuroraViolet else AuroraTeal,
+                dot = true,
+            )
+            Spacer(Modifier.width(7.dp))
+            Text(
+                "${state.startTask?.status ?: "menghubungkan"} · ${elapsed}s",
+                color = MistFaint,
+                fontFamily = MonoFamily,
+                fontSize = 10.5.sp,
+            )
+        }
         Spacer(Modifier.height(22.dp))
 
         val currentIndex = STAGES.indexOfFirst { it.first == state.startTask?.status }

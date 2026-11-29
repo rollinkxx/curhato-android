@@ -19,7 +19,7 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 - `data/` is pure Kotlin except `SecurePrefs` (Android Keystore). Keep it testable on the JVM.
 - All network calls go through `OpenHandsApi`; never call OpenHands from Composables.
 - `Timeline.kt` is the single source of event normalization. Add new event kinds there, not in UI.
-- `CurhatoViewModel` owns polling and runtime actions. Polling merges by `tool_call_id`; preserve dedupe.
+- `CurhatoViewModel` owns polling and runtime actions. Launch defaults to `agentType = "plan"`; Plan has only Glob/Grep/PLAN.md, Code uses `"default"`. `agent_type` is create-only, never PATCH it. Polling merges by `tool_call_id`; preserve dedupe.
 - UI never sees `session_api_key` or the raw token. Show only public conversation fields.
 - Use `assertSafePath` before any file read.
 - No mocks in production paths. Unit tests may use fixtures, but the app must talk to real OpenHands.
@@ -38,6 +38,6 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 - Never put `OPENHANDS_API_KEY` or a Vercel token in source, Gradle files, or committed env files.
 - Release signing credentials live only in gitignored `keystore.properties`.
 
-## Known limits (0.1.1)
+## Known limits (0.1.2)
 
 Polling 2s (no WebSocket), no background notifications, no image attachments, no syntax highlighting.
