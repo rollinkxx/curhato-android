@@ -3,6 +3,7 @@ package dev.rollink.curhato.ui
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -57,6 +58,9 @@ import dev.rollink.curhato.data.TimelineItem
 import dev.rollink.curhato.data.formatCost
 import dev.rollink.curhato.data.humanStatus
 import dev.rollink.curhato.data.relativeTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -718,19 +722,10 @@ private fun TaskList(item: ActionItem) {
 private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, onStop: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var text by rememberSaveable { mutableStateOf("") }
-    var attachments by remember { mutableStateOf<List<Pair<Uri, String>>>(emptyList()) }
-    var attachError by remember { mutableStateOf<String?>(null) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            ImageAttach.readDataUri(context, uri)
-                .onSuccess { data ->
-                    attachments = (attachments + (uri to data)).take(4)
-                    attachError = null
-                }
-                .onFailure { attachError = it.message ?: "Gagal membaca gambar." }
-        }
-    }
+    var draft by remember { mutableStateOf(ComposerDraft()) }
+    val current = draft.copy(text = text)
     val disabledReason = when (state.sandbox) {
         "STARTING" -> "Sandbox sedang menyala…"
         "PAUSED" -> "Sandbox dijeda. Bangunkan dari bilah atas."
@@ -739,13 +734,35 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
     }
     val running = state.execution == "running"
     val sending = state.busy == "send"
-    val canSend = (text.isNotBlank() || attachments.isNotEmpty()) && disabledReason == null
+    val canSend = current.canSend() && disabledReason == null
+
+    fun addUri(uri: Uri) {
+        if (draft.attachments.size >= 4) {
+            draft = draft.copy(error = "Maksimal 4 gambar.")
+            return
+        }
+        draft = draft.copy(processing = true, error = null)
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { ImageAttach.readDataUri(context, uri) }
+            draft = result.fold(
+                onSuccess = { data ->
+                    draft.copy(processing = false).withAttachment(AttachmentDraft(uri.toString(), data))
+                },
+                onFailure = { error ->
+                    draft.copy(processing = false, error = error.message ?: "Gagal membaca gambar.")
+                },
+            )
+        }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let(::addUri)
+    }
     fun submit() {
         if (!canSend) return
-        onSend(text, attachments.map { it.second })
+        onSend(text, draft.attachments.map { it.dataUri })
         text = ""
-        attachments = emptyList()
-        attachError = null
+        draft = draft.cleared()
     }
 
     Column(
@@ -755,9 +772,10 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
             .navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        if (attachments.isNotEmpty()) {
+        if (draft.attachments.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
-                attachments.forEach { (uri, _) ->
+                draft.attachments.forEach { attachment ->
+                    val uri = remember(attachment.uri) { Uri.parse(attachment.uri) }
                     Box {
                         val bitmap = remember(uri) { ImageAttach.preview(context, uri) }
                         if (bitmap != null) {
@@ -776,7 +794,7 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                                 .size(18.dp)
                                 .clip(CircleShape)
                                 .background(Obsidian)
-                                .clickable { attachments = attachments.filterNot { it.first == uri } },
+                                .clickable { draft = draft.withoutAttachment(attachment.uri) },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(Icons.Outlined.Close, contentDescription = "Hapus gambar", tint = Mist, modifier = Modifier.size(11.dp))
@@ -785,17 +803,22 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                 }
             }
         }
-        attachError?.let {
+        draft.error?.let {
             Text(it, color = AuroraRose, fontSize = 10.sp, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         }
         Row(verticalAlignment = Alignment.Bottom) {
             AuroraIconButton(
                 icon = Icons.Outlined.Image,
                 label = "Lampirkan gambar",
-                onClick = { picker.launch("image/*") },
-                enabled = disabledReason == null && attachments.size < 4,
+                onClick = {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                enabled = disabledReason == null && !draft.processing && draft.attachments.size < 4,
                 modifier = Modifier.padding(end = 4.dp),
             )
+            if (draft.processing) {
+                CircularProgressIndicator(Modifier.size(16.dp).padding(end = 4.dp), color = AuroraTeal, strokeWidth = 2.dp)
+            }
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
@@ -837,7 +860,7 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                         .clickable(enabled = canSend) { submit() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (sending) {
+                    if (sending || draft.processing) {
                         CircularProgressIndicator(Modifier.size(17.dp), color = Obsidian, strokeWidth = 2.dp)
                     } else {
                         Icon(
