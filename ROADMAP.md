@@ -1,20 +1,19 @@
 # Curhato Android — Roadmap & Plan (P0–P2)
 
-Baseline saat ini: **v0.1.2** (versionCode 3), APK signed, 13 unit test offline + 1 live contract test, lint bersih, CI hijau. Aplikasi sudah native, memakai data OpenHands asli, punya Plan/Code, timeline, composer, inspector, dan kontrol runtime.
+Baseline saat ini: **v0.3.1** (versionCode 7), APK signed, 41 unit test offline + 1 live contract test, lint bersih, CI hijau. Aplikasi sudah native, memakai data OpenHands asli, punya Plan/Code, timeline, composer, inspector, dan kontrol runtime.
 
 Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, cakupan, file yang disentuh, kriteria selesai, dan risiko. Urutan P0 → P1 → P2 sengaja dibuat agar “wow” datang dari pengalaman inti lebih dulu, bukan dari menambah tab.
 
 
-## Status 0.3.1 (pending)
-- **Batch photo picker**: ganti `PickVisualMedia` dengan `PickMultipleVisualMedia(maxItems = 4)`; `ComposerDraft.withAttachments`; test batch.
-- **Preview gambar**: `ImageAttach.previewDataUri` dari data URI, bukan membaca ulang content URI; fallback ikon/pesan.
+## Status 0.3.1 (released)
+- **Batch photo picker**: `PickMultipleVisualMedia(maxItems = 4)` + `ComposerDraft.withAttachments`; 2–4 gambar.
+- **Preview gambar**: `ImageAttach.previewDataUri` dari data URI; fallback ikon/pesan.
 - **Composer multi-baris**: `MessageField` dengan `ImeAction.Default`; Enter = newline, Ctrl+Enter/tombol = kirim.
-- **Notifikasi**: ikon `ic_stat_curhato` + copy “Agent sedang bekerja” + privasi lock screen.
-- **Readability relief**: permukaan lebih terang, teks sekunder lebih kontras, minimum font 11sp/body 14sp/code 12sp.
-- **Runtime action reliability**: perbaiki URL ganda `/api/conversations/{id}/api/conversations/{id}/{action}`; test Stop/Pause/Run.
-- Rilis 0.3.1 setelah keenamnya lulus.
-- **0.4.0**: tema System/Light/Dark + typography system.
-- Belum dieksekusi.
+- **Notifikasi**: ikon `ic_stat_curhato`, copy “Agent sedang bekerja”, channel senyap, public lock-screen version.
+- **Readability relief**: surface `#0E1422`, teks sekunder lebih kontras, minimum font 11sp/body 14sp/code 12sp.
+- **Runtime action reliability**: URL tunggal `/api/conversations/{id}/{action}`; test URL.
+- 42 test (41 offline + 1 live), lint bersih, APK signed, CI hijau.
+- **0.4.0 berikutnya**: tema System/Light/Dark + typography system.
 
 ## Status 0.3.0
 - **Quality core**: AppError + pesan Indonesia, redaksi token, crash log lokal.

@@ -38,11 +38,10 @@ Lima kelas input/kegagalan yang paling mungkin membuat pengguna kecewa dan harus
 
 ## Current State (2026-11-29)
 
-- **v0.3.0 sudah rilis** (versionCode 6, SHA `6800ae8e...`): image fix, Photo Picker, AppError, redaksi token, diff, terminal.
-- **v0.2.1** juga rilis khusus image fix (versionCode 5).
-- 35 test (34 offline + 1 live opsional) lulus, lint bersih, CI hijau.
-- **Enam masalah ditemukan:** `PickVisualMedia` single-select, preview tidak tampil, Enter mengirim, ikon/copy notifikasi generik, tema terlalu gelap/font kecil, dan **`runtimeAction` berpotensi membentuk URL ganda** (`/api/conversations/{id}/api/conversations/{id}/pause`). Belum ada fix.
-- **Target berikutnya:** hotfix **0.3.1** untuk multi-select, preview, composer multi-baris, notifikasi, readability relief, dan reliability runtime action; tema penuh di **0.4.0**.
+- **v0.3.1 sudah rilis** (versionCode 7, SHA `ff5f1d00...`): batch gambar, preview data URI, composer multi-baris, notifikasi baru, readability relief, runtime action fix.
+- **v0.3.0** (versionCode 6) dan **v0.2.1** tetap tersedia.
+- 42 test (41 offline + 1 live opsional) lulus, lint bersih, CI hijau.
+- **H1–H6 selesai.** Sisa: tema System/Light/Dark + typography system di **0.4.0**, motion/adaptive/widget, localization, baseline profile.
 - Job emulator CI tetap manual (`workflow_dispatch`).
 
 ## Definition of Wow (release gate)
@@ -90,7 +89,7 @@ fun ComposerDraft.withAttachments(attachments: List<AttachmentDraft>): ComposerD
 - `withAttachments` menambahkan sebanyak mungkin sampai maks 4, menolak duplikat `uri`, dan mengisi `error` bila ada yang diabaikan.
 - UI memakai `ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4)`; callback menerima `List<Uri>`.
 
-- [ ] **Step 1: Tulis test state batch yang gagal**
+- [x] **Step 1: Tulis test state batch yang gagal**
 
 Tambahkan ke `ComposerDraftTest`:
 - `withAttachments(listOf(image(1), image(2)))` menghasilkan 2 attachment.
@@ -101,11 +100,11 @@ Tambahkan ke `ComposerDraftTest`:
 Run: `./gradlew :app:testDebugUnitTest --tests "dev.rollink.curhato.ComposerDraftTest"`
 Expected: FAIL karena `withAttachments` belum ada.
 
-- [ ] **Step 2: Implementasikan `withAttachments`**
+- [x] **Step 2: Implementasikan `withAttachments`**
 
 Aturan: `val remaining = 4 - attachments.size`; ambil `attachments.take(remaining)`; buang `uri` yang sudah ada; gabungkan; jika `attachments.size > remaining`, set `error = "Maksimal 4 gambar; ${attachments.size - remaining} diabaikan."`.
 
-- [ ] **Step 3: Ganti launcher di `ComposerBar`**
+- [x] **Step 3: Ganti launcher di `ComposerBar`**
 
 Ganti:
 ```kotlin
@@ -125,7 +124,7 @@ Callback menjadi `{ uris: List<Uri> -> addUris(uris) }`.
 - `draft = draft.copy(processing = false).withAttachments(loaded)`;
 - jika `uris.size > remaining`, sisipkan error "Maksimal 4 gambar; N diabaikan.".
 
-- [ ] **Step 4: Test + lint + build**
+- [x] **Step 4: Test + lint + build**
 
 Run:
 ```bash
@@ -133,7 +132,7 @@ Run:
 ```
 Expected: semua test lulus, lint bersih, build sukses.
 
-- [ ] **Step 5: Uji manual batch**
+- [x] **Step 5: Uji manual batch**
 
 Matrix:
 - pilih 2 gambar sekaligus → 2 preview, kirim 2;
@@ -143,7 +142,7 @@ Matrix:
 - batalkan picker → state tidak berubah;
 - campuran JPG + PNG + HEIC → semua preview muncul.
 
-- [ ] **Step 6: Rilis 0.3.1**
+- [x] **Step 6: Rilis 0.3.1**
 
 Bump `versionCode = 7`, `versionName = "0.3.1"`, build signed APK, verifikasi SHA/sertifikat, update README/ROADMAP, buat release `v0.3.1`, upload APK, pastikan CI hijau.
 
@@ -163,23 +162,23 @@ Bump `versionCode = 7`, `versionName = "0.3.1"`, build signed APK, verifikasi SH
 fun ImageAttach.previewDataUri(dataUri: String): Bitmap?
 ```
 
-- [ ] **Step 1: Tambah instrumented test preview**
+- [x] **Step 1: Tambah instrumented test preview**
 
 Setelah `readDataUri`, panggil `previewDataUri(dataUri)`; assert tidak null dan `max(width, height) <= 1600`.
 
-- [ ] **Step 2: Implementasikan `previewDataUri`**
+- [x] **Step 2: Implementasikan `previewDataUri`**
 
 Ambil bagian setelah `,`, decode Base64, lalu `BitmapFactory.decodeByteArray`; jika null dan API ≥ 28, fallback `ImageDecoder`. Jangan membaca `content://` lagi.
 
-- [ ] **Step 3: Ganti preview di `ComposerBar`**
+- [x] **Step 3: Ganti preview di `ComposerBar`**
 
 Gunakan `remember(attachment.dataUri) { ImageAttach.previewDataUri(attachment.dataUri) }`. Jika null, tampilkan ikon `BrokenImage` + teks kecil "Preview tidak tersedia" (jangan kotak kosong), tetapi tombol kirim tetap aktif karena data URI valid.
 
-- [ ] **Step 4: Uji manual**
+- [x] **Step 4: Uji manual**
 
 Screenshot PNG, foto JPG, HEIC/AVIF; preview harus terlihat. Jika preview gagal, pesan harus jelas dan gambar tetap bisa dikirim.
 
-- [ ] **Step 5: Test + lint + commit**
+- [x] **Step 5: Test + lint + commit**
 
 Run: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
 Expected: PASS.
@@ -210,7 +209,7 @@ fun MessageField(
 - `MessageField` memakai `OutlinedTextField` dengan `singleLine = false`, `maxLines = 5`, `imeAction = ImeAction.Default`, dan **tanpa** `KeyboardActions(onSend)`.
 - Enter biasa = newline. `Ctrl+Enter` (keyboard fisik) = kirim; tombol panah = kirim.
 
-- [ ] **Step 1: Tulis instrumented test yang gagal**
+- [x] **Step 1: Tulis instrumented test yang gagal**
 
 `MessageFieldTest` dengan `createComposeRule`:
 - `performTextInput("baris 1")`, `pressKey(Key.Enter)`, `performTextInput("baris 2")`;
@@ -222,15 +221,15 @@ baris 2"`;
 Run: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.rollink.curhato.MessageFieldTest`
 Expected: FAIL karena `MessageField` belum ada.
 
-- [ ] **Step 2: Implementasikan `MessageField`**
+- [x] **Step 2: Implementasikan `MessageField`**
 
 Gunakan `OutlinedTextField` multi-line, `ImeAction.Default`, `maxLines = 5`, dan `Modifier.onPreviewKeyEvent` untuk `Key.Enter && isCtrlPressed` → `onSend()`. Jangan pasang `KeyboardActions(onSend)`.
 
-- [ ] **Step 3: Ganti input di `ComposerBar`**
+- [x] **Step 3: Ganti input di `ComposerBar`**
 
 Ganti `OutlinedTextField` langsung dengan `MessageField`; pertahankan tombol kirim yang sudah ada. Ubah hint menjadi: `"Enter = baris baru · Ctrl+Enter = kirim · maks 4 gambar"`.
 
-- [ ] **Step 4: Test + lint + build**
+- [x] **Step 4: Test + lint + build**
 
 Run:
 ```bash
@@ -238,7 +237,7 @@ Run:
 ```
 Expected: PASS.
 
-- [ ] **Step 5: Uji manual**
+- [x] **Step 5: Uji manual**
 
 - Ketik 3 baris, Enter di tengah, pastikan tidak terkirim.
 - Kirim lewat tombol; isi pesan mempertahankan newline.
@@ -268,19 +267,19 @@ Expected: PASS.
 - Flags: `setColor(AuroraTeal)`, `setSilent(true)`, `setOnlyAlertOnce(true)`, `setOngoing(true)`, `setShowWhen(false)`, `setCategory(CATEGORY_SERVICE)`.
 - Privasi: `setVisibility(VISIBILITY_PRIVATE)` + public version `Curhato · agent bekerja` agar judul percakapan tidak tampil di lock screen.
 
-- [ ] **Step 1: Buat ikon**
+- [x] **Step 1: Buat ikon**
 
 Buat vector 24×24 `ic_stat_curhato.xml`, `fillColor="#FFFFFFFF"`, tanpa background. Uji visual di 24/48/96dp; pastikan siluet tidak “bled” dan tidak terlihat seperti target.
 
-- [ ] **Step 2: Ganti referensi small icon**
+- [x] **Step 2: Ganti referensi small icon**
 
 Ganti `R.drawable.ic_notification` → `R.drawable.ic_stat_curhato` di service notification dan event notification.
 
-- [ ] **Step 3: Rapikan copy + flags**
+- [x] **Step 3: Rapikan copy + flags**
 
 Terapkan title/text/subtext/channel/flags di atas. Jangan menampilkan judul percakapan di public lock-screen version.
 
-- [ ] **Step 4: Uji manual**
+- [x] **Step 4: Uji manual**
 
 - Status bar: ikon kecil terlihat jelas.
 - Expanded: large icon + copy rapi.
@@ -288,7 +287,7 @@ Terapkan title/text/subtext/channel/flags di atas. Jangan menampilkan judul perc
 - Agent selesai: notifikasi event tetap muncul; service notification tetap senyap.
 - Screenshot status bar + expanded.
 
-- [ ] **Step 5: Test + lint + commit**
+- [x] **Step 5: Test + lint + commit**
 
 Run: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
 Expected: PASS.
@@ -313,23 +312,23 @@ Expected: PASS.
 - Line height dinaikkan 1–2sp agar tidak sesak.
 - Tidak ada perubahan layout besar; hanya warna/typography.
 
-- [ ] **Step 1: Tulis `ContrastTest`**
+- [x] **Step 1: Tulis `ContrastTest`**
 
 Hitung rasio WCAG `Mist/Obsidian`, `MistDim/Obsidian2`, `MistFaint/Obsidian`; assert body text ≥ 4.5:1 dan large text ≥ 3:1.
 
-- [ ] **Step 2: Tulis `TypeScaleTest`**
+- [x] **Step 2: Tulis `TypeScaleTest`**
 
 Definisikan `object TypeScale { const val LABEL = 11; const val BODY_SMALL = 12; const val BODY = 14; const val CODE = 12 }` di `Theme.kt`; test semua nilai ≥ 11 dan body ≥ 14.
 
-- [ ] **Step 3: Terapkan palette + font**
+- [x] **Step 3: Terapkan palette + font**
 
 Ganti nilai warna dan semua `fontSize` di file yang tercantum. Jangan mengubah struktur komponen.
 
-- [ ] **Step 4: Uji visual**
+- [x] **Step 4: Uji visual**
 
 Font scale 1.0, 1.3, 2.0; portrait + landscape; cockpit, inspector, settings, auth. Tidak boleh ada teks terpotong/overlap.
 
-- [ ] **Step 5: Test + lint + build**
+- [x] **Step 5: Test + lint + build**
 
 Run: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
 Expected: PASS.
@@ -356,7 +355,7 @@ internal fun runtimeActionUrl(conversationUrl: String, conversationId: String, a
 - Trailing slash dinormalisasi.
 - URL tanpa `/api/conversations/{id}` ditolak.
 
-- [ ] **Step 1: Tulis test URL yang gagal**
+- [x] **Step 1: Tulis test URL yang gagal**
 
 `RuntimeActionUrlTest`:
 - tanpa prefix → tidak ada `/api/conversations/abc/api/conversations/abc`.
@@ -367,11 +366,11 @@ internal fun runtimeActionUrl(conversationUrl: String, conversationId: String, a
 Run: `./gradlew :app:testDebugUnitTest --tests "dev.rollink.curhato.RuntimeActionUrlTest"`
 Expected: FAIL karena helper belum ada.
 
-- [ ] **Step 2: Implementasikan helper + gunakan di `runtimeAction`**
+- [x] **Step 2: Implementasikan helper + gunakan di `runtimeAction`**
 
 Bangun URL final sekali; jangan menggabungkan `conversationUrl` dengan path lengkap. Gunakan `Request.Builder().url(fullUrl)` atau helper request yang menerima URL absolut. Pertahankan header `Authorization` dan `X-Session-API-Key`.
 
-- [ ] **Step 3: Test + lint + build**
+- [x] **Step 3: Test + lint + build**
 
 Run:
 ```bash
@@ -379,7 +378,7 @@ Run:
 ```
 Expected: PASS.
 
-- [ ] **Step 4: Uji manual dengan percakapan RUNNING**
+- [x] **Step 4: Uji manual dengan percakapan RUNNING**
 
 - Tekan **Stop** → agent berhenti, tidak ada 404.
 - Pause → status paused; Run → status running.

@@ -2,21 +2,31 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.3.0** (versionCode 6)
+- **Package:** `rollink.curhato` · versi **0.3.1** (versionCode 7)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
 - **Ukuran APK:** ~1,55 MiB
-- **APK rilis:** [curhato-0.3.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.3.0/curhato-0.3.0.apk)
-- **SHA-256 APK:** `6800ae8ee63e30102a5a2c993c18a442927ca7131008957aa24cf42d0e596531`
+- **APK rilis:** [curhato-0.3.1.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.3.1/curhato-0.3.1.apk)
+- **SHA-256 APK:** `ff5f1d0014bcae5e0212d349c48f71cbfc19960c4726516ae218d5158bcc8b95`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.3.0.apk
+adb install -r curhato-0.3.1.apk
 ```
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
+
+## Baru di 0.3.1
+
+- **Batch gambar 2–4 sekaligus** lewat `PickMultipleVisualMedia`; gambar ke-5 ditolak dengan pesan.
+- **Preview dari `dataUri`**, bukan membaca ulang content URI; jika preview gagal muncul ikon + pesan, kirim tetap jalan.
+- **Composer multi-baris**: Enter = baris baru; Ctrl+Enter atau tombol = kirim.
+- **Notifikasi lebih rapi**: ikon orbit Curhato, copy “Agent sedang bekerja”, channel senyap, public lock-screen version.
+- **Readability**: surface tidak lagi hampir hitam (`#0E1422`), teks sekunder lebih kontras, minimum font 11sp/body 14sp/code 12sp.
+- **Runtime action fix**: Stop/Pause/Run memakai URL tunggal `/api/conversations/{id}/{action}`.
+- 42 test (41 offline + 1 live opsional), lint bersih.
 
 ## Baru di 0.3.0
 
@@ -171,7 +181,7 @@ keyPassword=...
 
 ## Test
 
-34 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
+41 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
 
 - normalisasi `MessageEvent`, `ActionEvent` + `ObservationEvent`, status, error, security risk,
 - dedupe/merge timeline berdasarkan `tool_call_id`,
@@ -202,14 +212,16 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 - Path file ditolak jika absolut, mengandung `..`, backslash, atau NUL.
 - Tidak ada API key OpenHands yang ditanam di APK atau repo.
 
-## Batasan 0.2.0
+## Batasan 0.3.1
 
 - WebSocket memakai fallback polling; jika runtime menutup socket, status berubah ke `POLLING`.
 - Notifikasi background memakai polling service + WorkManager 15 menit; OEM battery saver ekstrem masih bisa membunuhnya.
 - **Terminal** bukan raw shell: OpenHands runtime tidak mengekspos endpoint bash, jadi perintah dikirim sebagai pesan agar agent menjalankannya.
 - **PR** hanya bisa dibuka di GitHub; approve/merge belum diekspos API.
 - Lampiran berupa gambar; berkas non-gambar belum diunggah ke workspace.
-- Pemilihan gambar saat ini **satu per satu**, preview bisa kosong, **Enter langsung mengirim**, ikon/copy notifikasi generik, **tema terlalu gelap/font kecil**, dan **runtime action berpotensi URL ganda**; perbaikan di **0.3.1**, tema penuh di **0.4.0**.
+- Tema masih **dark-only**; pilihan System/Light/Dark dijadwalkan di **0.4.0**.
+- Pemilihan gambar sudah **batch 2–4**, preview dari data URI, dan composer multi-baris.
+- Runtime action sudah memakai URL tunggal; tombol Stop/Pause/Run perlu diverifikasi di HP.
 - **Localization EN penuh belum selesai**; UI utama masih Indonesia. Infrastruktur resource ada untuk nama aplikasi/shortcut.
 - **Baseline profile/macrobenchmark** belum digenerate; R8 full mode dan startup trace sudah aktif.
 - Job emulator manual (`workflow_dispatch`) menguji layar login dan menyimpan screenshot; alur cockpit memerlukan token.
