@@ -2,21 +2,27 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.6.0** (versionCode 11)
+- **Package:** `rollink.curhato` · versi **0.6.1** (versionCode 12)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
 - **Ukuran APK:** ~1,55 MiB
-- **APK rilis:** [curhato-0.6.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.6.0/curhato-0.6.0.apk)
-- **SHA-256 APK:** `ed130e8871f1af9b0211d15ef133cd2f6d4ac5ed69a18b71077fae96e5a498c5`
+- **APK rilis:** [curhato-0.6.1.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.6.1/curhato-0.6.1.apk)
+- **SHA-256 APK:** `ce7d1bf0569a778f5870dae629c9c98be56310d33d1f7f56af52898b7e3ffb06`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.6.0.apk
+adb install -r curhato-0.6.1.apk
 ```
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
+
+## Perbaikan 0.6.1
+
+- **Auto-scroll benar-benar aktif**: efek lama masih memakai perhitungan index tanpa `hasOlder`/streaming; sekarang initial jump instan, near-bottom follow, dan pill “Pesan baru” memakai `TimelineWindow`.
+- **Reset saat buka ulang**: `initialJumpDone` di-reset ketika percakapan dibuka kembali, jadi tidak lagi mempertahankan posisi lama.
+- 54 test (53 offline + 1 live opsional), lint bersih.
 
 ## Baru di 0.6.0
 
