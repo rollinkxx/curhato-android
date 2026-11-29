@@ -9,11 +9,13 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import dev.rollink.curhato.service.CatchUpWorker
 import dev.rollink.curhato.service.Notifications
+import dev.rollink.curhato.util.CrashLogger
 import java.util.concurrent.TimeUnit
 
 class CurhatoApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashLogger.install(this)
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {

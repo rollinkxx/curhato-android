@@ -6,6 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.rollink.curhato.data.ActionItem
 import dev.rollink.curhato.data.ApiException
+import dev.rollink.curhato.data.toAppError
+import dev.rollink.curhato.data.userMessage
 import dev.rollink.curhato.data.Branch
 import dev.rollink.curhato.data.CacheStore
 import dev.rollink.curhato.data.Conversation
@@ -1073,10 +1075,5 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(launch = transform(it.launch)) }
     }
 
-    private fun friendly(e: Throwable): String = when (e) {
-        is ApiException -> if (e.status == 429) "Terlalu banyak permintaan. Coba lagi sebentar." else e.detail
-        is IllegalArgumentException -> e.message ?: "Input tidak valid."
-        is IOException -> "Tidak bisa menghubungi OpenHands. Periksa koneksi."
-        else -> e.message ?: "Terjadi kesalahan."
-    }
+    private fun friendly(e: Throwable): String = e.toAppError().userMessage()
 }

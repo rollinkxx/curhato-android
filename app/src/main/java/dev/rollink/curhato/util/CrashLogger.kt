@@ -1,0 +1,23 @@
+package dev.rollink.curhato.util
+
+import android.content.Context
+import android.util.Log
+import java.io.File
+
+object CrashLogger {
+    fun install(context: Context) {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            runCatching {
+                val dir = File(context.applicationContext.filesDir, "crashes").apply { mkdirs() }
+                val report = buildString {
+                    appendLine("thread=${thread.name}")
+                    appendLine("time=${System.currentTimeMillis()}")
+                    appendLine(redactToken(Log.getStackTraceString(throwable), null))
+                }
+                File(dir, "crash-${System.currentTimeMillis()}.txt").writeText(report)
+            }
+            previous?.uncaughtException(thread, throwable)
+        }
+    }
+}
