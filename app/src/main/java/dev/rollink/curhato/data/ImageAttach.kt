@@ -3,45 +3,76 @@ package dev.rollink.curhato.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
 import android.util.Base64
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
 
 /** Reads a gallery image, downscales it, and returns a data URI OpenHands accepts. */
 object ImageAttach {
     private const val MAX_BYTES = 3 * 1024 * 1024
+    private const val MAX_SOURCE_BYTES = 25 * 1024 * 1024
     private const val MAX_DIMENSION = 1600
 
     fun readDataUri(context: Context, uri: Uri): Result<String> = runCatching {
-        val resolver = context.contentResolver
+        val source = readSource(context, uri)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: error("Gambar tidak bisa dibaca.")
-        val sample = sampleSize(bounds.outWidth, bounds.outHeight)
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-            ?: error("Gambar tidak bisa didekode.")
+        BitmapFactory.decodeByteArray(source, 0, source.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            error("Format gambar tidak didukung. Coba JPG atau PNG.")
+        }
+        val decoded = decode(source, sampleSizeFor(bounds.outWidth, bounds.outHeight))
+            ?: error("Gambar tidak bisa didekode. Coba JPG atau PNG.")
         val scaled = scaleDown(decoded)
         val output = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, 82, output)
+        try {
+            scaled.compress(Bitmap.CompressFormat.JPEG, 82, output)
+        } finally {
+            scaled.recycle()
+        }
         val bytes = output.toByteArray()
         if (bytes.size > MAX_BYTES) error("Gambar melebihi 3 MB setelah dikompres.")
         "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 
     fun preview(context: Context, uri: Uri): Bitmap? = runCatching {
+        val source = readSource(context, uri)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight) }
-        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        BitmapFactory.decodeByteArray(source, 0, source.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        decode(source, sampleSizeFor(bounds.outWidth, bounds.outHeight))
     }.getOrNull()
 
-    private fun sampleSize(width: Int, height: Int): Int {
+    internal fun sampleSizeFor(width: Int, height: Int): Int {
         var sample = 1
-        var w = width
-        var h = height
-        while (w / sample > MAX_DIMENSION * 2 || h / sample > MAX_DIMENSION * 2) sample *= 2
+        while (width / sample > MAX_DIMENSION * 2 || height / sample > MAX_DIMENSION * 2) sample *= 2
         return sample
+    }
+
+    private fun readSource(context: Context, uri: Uri): ByteArray {
+        val stream = try {
+            context.contentResolver.openInputStream(uri)
+        } catch (e: SecurityException) {
+            error("Izin baca gambar ditolak. Pilih ulang dari galeri.")
+        } ?: error("Gambar tidak bisa dibaca. Coba pilih ulang.")
+        val bytes = stream.use { it.readBytes() }
+        if (bytes.isEmpty()) error("File gambar kosong.")
+        if (bytes.size > MAX_SOURCE_BYTES) error("Gambar terlalu besar (maks 25 MB).")
+        return bytes
+    }
+
+    private fun decode(source: ByteArray, sample: Int): Bitmap? {
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        BitmapFactory.decodeByteArray(source, 0, source.size, options)?.let { return it }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
+        return runCatching {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(source))) { decoder, _, _ ->
+                decoder.setTargetSampleSize(sample)
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        }.getOrNull()
     }
 
     private fun scaleDown(bitmap: Bitmap): Bitmap {
