@@ -111,18 +111,47 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
     var forceScroll by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val window = TimelineWindow(state.hasOlder, state.timeline.size, state.streamingText.isNotBlank())
-    val atBottom by remember {
-        derivedStateOf {
-            val info = listState.layoutInfo
-            val last = info.visibleItemsInfo.lastOrNull()
-            last == null || last.index >= info.totalItemsCount - 1
+    LaunchedEffect(active.id, state.timelineLoading) {
+        if (state.timelineLoading && state.timeline.isEmpty()) {
+            initialJumpDone = false
+            hasNewMessages = false
+            lastItemId = null
         }
     }
-    LaunchedEffect(state.timeline.size, state.streamingText.length) {
-        if (atBottom) {
-            val target = state.timeline.size + if (state.streamingText.isNotBlank()) 1 else 0
-            if (target > 0) listState.animateScrollToItem(target - 1)
+    LaunchedEffect(active.id, state.timeline.size, state.hasOlder, state.streamingText.length) {
+        if (state.timeline.isEmpty()) return@LaunchedEffect
+        val lastId = state.timeline.lastOrNull()?.id
+        if (!initialJumpDone) {
+            listState.scrollToItem(window.lastItemIndex)
+            initialJumpDone = true
+            lastItemId = lastId
+            return@LaunchedEffect
         }
+        if (forceScroll) {
+            listState.animateScrollToItem(window.lastItemIndex)
+            hasNewMessages = false
+            forceScroll = false
+            lastItemId = lastId
+            return@LaunchedEffect
+        }
+        val appended = lastId != null && lastId != lastItemId
+        if (appended || state.streamingText.isNotBlank()) {
+            val info = listState.layoutInfo
+            val near = isNearBottom(info.visibleItemsInfo.lastOrNull()?.index ?: 0, info.totalItemsCount)
+            if (near) {
+                listState.animateScrollToItem(window.lastItemIndex)
+                hasNewMessages = false
+            } else {
+                hasNewMessages = true
+            }
+        }
+        lastItemId = lastId
+    }
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            isNearBottom(info.visibleItemsInfo.lastOrNull()?.index ?: 0, info.totalItemsCount)
+        }.collect { near -> if (near) hasNewMessages = false }
     }
 
     Column(
