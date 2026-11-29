@@ -5,6 +5,12 @@ Baseline saat ini: **v0.3.2** (versionCode 8), APK signed, 43 unit test offline 
 Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, cakupan, file yang disentuh, kriteria selesai, dan risiko. Urutan P0 → P1 → P2 sengaja dibuat agar “wow” datang dari pengalaman inti lebih dulu, bukan dari menambah tab.
 
 
+## Status 0.3.3 (planned)
+- **Scroll**: buka percakapan langsung di pesan terbaru; auto-follow hanya near-bottom; pill “Pesan baru ↓” saat membaca pesan lama.
+- **Header**: sembunyikan pill sandbox jika labelnya sama dengan execution (bug “Running” ganda).
+- Plan: `docs/superpowers/plans/2026-11-29-conversation-scroll-newest.md`.
+- Belum dieksekusi.
+
 ## Status 0.3.2 (released)
 - **Image timeline**: `MessageItem.images` + `contentImages`; render data URI/HTTPS; optimistic preview.
 - 44 test (43 offline + 1 live), lint bersih, APK signed, CI hijau.
