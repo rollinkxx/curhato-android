@@ -554,7 +554,8 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
             id = "local-${System.currentTimeMillis()}",
             timestamp = Instant.now().toString(),
             role = Role.USER,
-            text = trimmed.ifBlank { "📷 Gambar" },
+            text = trimmed,
+            images = images,
         )
         _state.update {
             it.copy(timeline = mergeTimeline(it.timeline, listOf(optimistic)), busy = "send", error = null)

@@ -1,5 +1,6 @@
 package dev.rollink.curhato.ui
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -60,6 +61,7 @@ import dev.rollink.curhato.data.TimelineItem
 import dev.rollink.curhato.data.formatCost
 import dev.rollink.curhato.data.humanStatus
 import dev.rollink.curhato.data.relativeTime
+import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -503,7 +505,67 @@ private fun MessageView(item: MessageItem) {
                     .border(1.dp, if (user) AuroraTeal.copy(alpha = 0.22f) else Hairline, RoundedCornerShape(16.dp))
                     .padding(horizontal = 13.dp, vertical = 10.dp),
             ) {
-                MarkdownText(item.text, color = if (user) Mist else MistDim)
+                Column {
+                    if (item.images.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            item.images.forEach { url -> MessageImage(url) }
+                        }
+                    }
+                    if (item.text.isNotBlank()) {
+                        if (item.images.isNotEmpty()) Spacer(Modifier.height(6.dp))
+                        MarkdownText(item.text, color = if (user) Mist else MistDim)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageImage(url: String) {
+    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(url) { mutableStateOf(false) }
+    LaunchedEffect(url) {
+        val loaded = withContext(Dispatchers.IO) {
+            when {
+                url.startsWith("data:image") -> ImageAttach.previewDataUri(url)
+                url.startsWith("http") -> runCatching {
+                    URL(url).openStream().use { BitmapFactory.decodeStream(it) }
+                }.getOrNull()
+                else -> null
+            }
+        }
+        bitmap = loaded
+        failed = loaded == null
+    }
+    val image = bitmap
+    if (image != null) {
+        val ratio = image.width.toFloat() / image.height.coerceAtLeast(1)
+        val width = if (ratio >= 1f) 260.dp else (260f * ratio).dp
+        val height = if (ratio >= 1f) (260f / ratio).dp else 260.dp
+        Image(
+            bitmap = image.asImageBitmap(),
+            contentDescription = "Lampiran gambar",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.width(width).height(height).clip(RoundedCornerShape(10.dp)),
+        )
+    } else {
+        Box(
+            Modifier
+                .size(160.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Obsidian2)
+                .border(1.dp, Hairline, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (failed) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Outlined.BrokenImage, contentDescription = null, tint = MistFaint, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.height(4.dp))
+                    Text("Gambar tidak bisa dimuat", color = MistFaint, fontSize = 11.sp)
+                }
+            } else {
+                CircularProgressIndicator(Modifier.size(18.dp), color = AuroraTeal, strokeWidth = 2.dp)
             }
         }
     }

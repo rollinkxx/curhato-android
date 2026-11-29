@@ -19,6 +19,7 @@ data class MessageItem(
     override val timestamp: String,
     val role: Role,
     val text: String,
+    val images: List<String> = emptyList(),
 ) : TimelineItem
 
 enum class ActionStatus { PENDING, DONE, ERROR }
@@ -96,10 +97,18 @@ fun contentText(content: JsonArray?): String {
         val obj = element as? JsonObject ?: return@mapNotNull null
         when (obj.str("type")) {
             "text" -> obj.str("text")?.takeIf { it.isNotBlank() }
-            "image" -> "[gambar]"
             else -> null
         }
     }.joinToString("\n")
+}
+
+fun contentImages(content: JsonArray?): List<String> {
+    if (content == null) return emptyList()
+    return content.mapNotNull { element ->
+        val obj = element as? JsonObject ?: return@mapNotNull null
+        if (obj.str("type") != "image") return@mapNotNull null
+        (obj["image_urls"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+    }.flatten()
 }
 
 private fun humanizeKind(kind: String): String =
@@ -156,10 +165,11 @@ fun normalizeEvents(events: List<JsonObject>): List<TimelineItem> {
                 val message = ev.obj("llm_message") ?: continue
                 val role = message.str("role") ?: ""
                 val text = contentText(message.arr("content"))
-                if (text.isBlank()) continue
+                val images = contentImages(message.arr("content"))
+                if (text.isBlank() && images.isEmpty()) continue
                 when (role) {
-                    "user" -> items += MessageItem(id, timestamp, Role.USER, text)
-                    "assistant" -> items += MessageItem(id, timestamp, Role.AGENT, text)
+                    "user" -> items += MessageItem(id, timestamp, Role.USER, text, images)
+                    "assistant" -> items += MessageItem(id, timestamp, Role.AGENT, text, images)
                 }
                 continue
             }
