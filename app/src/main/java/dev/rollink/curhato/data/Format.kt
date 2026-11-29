@@ -114,6 +114,20 @@ enum class DiffKind { SAME, ADDED, REMOVED }
 
 data class DiffLine(val kind: DiffKind, val text: String)
 
+fun diffPatch(path: String?, lines: List<DiffLine>): String = buildString {
+    val name = path?.takeIf { it.isNotBlank() } ?: "file"
+    appendLine("--- a/$name")
+    appendLine("+++ b/$name")
+    for (line in lines) {
+        val prefix = when (line.kind) {
+            DiffKind.ADDED -> "+"
+            DiffKind.REMOVED -> "-"
+            DiffKind.SAME -> " "
+        }
+        appendLine(prefix + line.text)
+    }
+}
+
 fun diffLines(oldText: String, newText: String): List<DiffLine> {
     val a = oldText.split('\n')
     val b = newText.split('\n')

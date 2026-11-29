@@ -34,11 +34,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -593,26 +595,65 @@ private fun ActionCardView(item: ActionItem) {
 
 @Composable
 private fun ActionBody(item: ActionItem) {
+    val clipboard = LocalClipboardManager.current
     val obsText = item.observationText
     when {
         item.actionKind.startsWith("Terminal") -> {
             val command = item.action.str("command")
+            val exit = item.observation.str("exit_code")
+                ?: (item.observation?.get("metadata") as? JsonObject)?.str("exit_code")
+                ?: item.observation.str("return_code")
+            if (!exit.isNullOrBlank()) {
+                Pill(
+                    if (exit == "0") "exit 0" else "exit $exit",
+                    if (exit == "0") AuroraGreen else AuroraRose,
+                )
+            }
             if (!command.isNullOrBlank()) {
-                Text(
-                    "❯ $command",
-                    color = AuroraTeal,
-                    fontFamily = MonoFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    modifier = Modifier
+                Row(
+                    Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
                         .background(Obsidian2)
                         .border(1.dp, Hairline, RoundedCornerShape(8.dp))
-                        .padding(8.dp),
-                )
+                        .padding(start = 8.dp, end = 2.dp, top = 2.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "❯ $command",
+                        color = AuroraTeal,
+                        fontFamily = MonoFamily,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    AuroraIconButton(
+                        Icons.Outlined.ContentCopy,
+                        "Salin perintah",
+                        { clipboard.setText(AnnotatedString(command)) },
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
             }
             if (!obsText.isNullOrBlank()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "OUTPUT",
+                        color = MistFaint,
+                        fontSize = 9.sp,
+                        letterSpacing = 1.2.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    AuroraIconButton(
+                        Icons.Outlined.ContentCopy,
+                        "Salin output",
+                        { clipboard.setText(AnnotatedString(obsText)) },
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -636,7 +677,7 @@ private fun ActionBody(item: ActionItem) {
             val oldText = item.observation.str("old_content") ?: item.action.str("old_str") ?: ""
             val newText = item.observation.str("new_content") ?: item.action.str("file_text") ?: item.action.str("new_str") ?: ""
             if (oldText.isNotBlank() || newText.isNotBlank()) {
-                DiffView(oldText, newText)
+                DiffView(oldText, newText, path)
             } else if (!obsText.isNullOrBlank()) {
                 CodeSurface(obsText)
             }

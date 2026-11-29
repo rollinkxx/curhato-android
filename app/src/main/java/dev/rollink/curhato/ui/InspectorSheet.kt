@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import dev.rollink.curhato.CurhatoViewModel
 import dev.rollink.curhato.UiState
 import dev.rollink.curhato.data.ActionItem
+import dev.rollink.curhato.data.ActionStatus
 import dev.rollink.curhato.data.FileNode
 import dev.rollink.curhato.data.compactNumber
 import dev.rollink.curhato.data.flattenTree
@@ -298,8 +299,28 @@ private fun FileViewer(state: UiState, vm: CurhatoViewModel) {
 @Composable
 private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
     var command by rememberSaveable { mutableStateOf("") }
-    val commands = state.timeline.filterIsInstance<ActionItem>()
+    var query by rememberSaveable { mutableStateOf("") }
+    val clipboard = LocalClipboardManager.current
+    val allCommands = state.timeline.filterIsInstance<ActionItem>()
         .filter { it.actionKind.startsWith("Terminal") }
+    if (allCommands.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            EmptyState(
+                icon = Icons.Outlined.Terminal,
+                title = "Belum ada terminal",
+                description = "Perintah bash yang dijalankan agent akan terkumpul di sini.",
+            )
+        }
+        return
+    }
+    val commands = if (query.isBlank()) {
+        allCommands
+    } else {
+        allCommands.filter { item ->
+            item.action.str("command")?.contains(query, ignoreCase = true) == true ||
+                item.observationText?.contains(query, ignoreCase = true) == true
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         if (state.activeMode == "plan") {
             Row(
@@ -313,35 +334,81 @@ private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
                 )
             }
         }
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+            singleLine = true,
+            placeholder = { Text("Cari command atau output…", color = MistFaint, fontSize = 11.sp) },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = MistFaint, modifier = Modifier.size(16.dp)) },
+        )
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(commands, key = { it.id }) { item ->
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Obsidian2)
-                    .border(1.dp, Hairline, RoundedCornerShape(10.dp))
-                    .padding(10.dp),
-            ) {
-                Text(
-                    "❯ ${item.action.str("command") ?: item.title}",
-                    color = AuroraTeal,
-                    fontFamily = MonoFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                )
-                Spacer(Modifier.height(5.dp))
-                Box(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
-                    AnsiText(item.observationText ?: if (item.status == dev.rollink.curhato.data.ActionStatus.PENDING) "menjalankan…" else "")
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (commands.isEmpty()) {
+                item { Text("Tidak ada hasil.", color = MistFaint, fontSize = 11.sp) }
+            }
+            items(commands, key = { it.id }) { item ->
+                val cmd = item.action.str("command") ?: item.title
+                val exit = item.observation.str("exit_code")
+                    ?: (item.observation?.get("metadata") as? JsonObject)?.str("exit_code")
+                    ?: item.observation.str("return_code")
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Obsidian2)
+                        .border(1.dp, Hairline, RoundedCornerShape(10.dp))
+                        .padding(10.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "❯ $cmd",
+                            color = AuroraTeal,
+                            fontFamily = MonoFamily,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (!exit.isNullOrBlank()) {
+                            Pill(if (exit == "0") "exit 0" else "exit $exit", if (exit == "0") AuroraGreen else AuroraRose)
+                        }
+                        AuroraIconButton(
+                            Icons.Outlined.ContentCopy,
+                            "Salin command",
+                            { clipboard.setText(AnnotatedString(cmd)) },
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    val output = item.observationText
+                    if (!output.isNullOrBlank()) {
+                        Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "OUTPUT",
+                                color = MistFaint,
+                                fontSize = 9.sp,
+                                letterSpacing = 1.2.sp,
+                                modifier = Modifier.weight(1f),
+                            )
+                            AuroraIconButton(
+                                Icons.Outlined.ContentCopy,
+                                "Salin output",
+                                { clipboard.setText(AnnotatedString(output)) },
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
+                        Box(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                            AnsiText(output)
+                        }
+                    } else if (item.status == ActionStatus.PENDING) {
+                        Text("menjalankan…", color = MistFaint, fontSize = 10.sp)
+                    }
                 }
             }
         }
-    }
-
         Row(
             Modifier.fillMaxWidth().padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,

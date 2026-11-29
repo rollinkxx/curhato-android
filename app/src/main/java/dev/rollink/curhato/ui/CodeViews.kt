@@ -21,12 +21,14 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.rollink.curhato.data.DiffKind
 import dev.rollink.curhato.data.ansiSpans
 import dev.rollink.curhato.data.diffLines
+import dev.rollink.curhato.data.diffPatch
 
 sealed interface MarkdownBlock {
     data class TextBlock(val text: String) : MarkdownBlock
@@ -206,49 +208,104 @@ fun AnsiText(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun DiffView(oldText: String, newText: String, modifier: Modifier = Modifier) {
+fun DiffView(oldText: String, newText: String, path: String? = null, modifier: Modifier = Modifier) {
     val lines = remember(oldText, newText) { diffLines(oldText, newText) }
     val shown = lines.take(500)
+    val language = remember(path) { languageFor(path) }
+    val patch = remember(lines, path) { diffPatch(path, lines) }
+    val clipboard = LocalClipboardManager.current
     Column(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .border(1.dp, Hairline, RoundedCornerShape(10.dp))
             .background(Obsidian2)
-            .heightIn(max = 320.dp)
-            .verticalScroll(rememberScrollState())
-            .padding(vertical = 6.dp),
+            .heightIn(max = 360.dp),
     ) {
-        for (line in shown) {
-            val color = when (line.kind) {
-                DiffKind.ADDED -> AuroraGreen
-                DiffKind.REMOVED -> AuroraRose
-                DiffKind.SAME -> MistFaint
-            }
-            val bg = when (line.kind) {
-                DiffKind.ADDED -> AuroraGreen.copy(alpha = 0.07f)
-                DiffKind.REMOVED -> AuroraRose.copy(alpha = 0.07f)
-                DiffKind.SAME -> Color.Transparent
-            }
-            Row(Modifier.fillMaxWidth().background(bg).padding(horizontal = 10.dp, vertical = 1.dp)) {
-                Text(
-                    when (line.kind) {
-                        DiffKind.ADDED -> "+"
-                        DiffKind.REMOVED -> "−"
-                        DiffKind.SAME -> " "
-                    },
-                    color = color.copy(alpha = 0.7f),
-                    fontFamily = MonoFamily,
-                    fontSize = 11.sp,
-                    modifier = Modifier.width(14.dp),
-                )
-                Text(
-                    line.text.ifEmpty { " " },
-                    color = color,
-                    fontFamily = MonoFamily,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                path?.takeIf { it.isNotBlank() } ?: "DIFF",
+                color = AuroraViolet,
+                fontFamily = MonoFamily,
+                fontSize = 10.sp,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            AuroraIconButton(
+                Icons.Outlined.ContentCopy,
+                "Salin patch",
+                { clipboard.setText(AnnotatedString(patch)) },
+                modifier = Modifier.size(30.dp),
+            )
+        }
+        HorizontalDivider(color = Hairline)
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
+            var oldNo = 1
+            var newNo = 1
+            for (line in shown) {
+                val color = when (line.kind) {
+                    DiffKind.ADDED -> AuroraGreen
+                    DiffKind.REMOVED -> AuroraRose
+                    DiffKind.SAME -> MistDim
+                }
+                val bg = when (line.kind) {
+                    DiffKind.ADDED -> AuroraGreen.copy(alpha = 0.07f)
+                    DiffKind.REMOVED -> AuroraRose.copy(alpha = 0.07f)
+                    DiffKind.SAME -> Color.Transparent
+                }
+                val oldLabel = if (line.kind == DiffKind.ADDED) "" else oldNo.toString()
+                val newLabel = if (line.kind == DiffKind.REMOVED) "" else newNo.toString()
+                Row(
+                    Modifier.fillMaxWidth().background(bg).padding(horizontal = 8.dp, vertical = 1.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Text(
+                        oldLabel,
+                        color = MistFaint,
+                        fontFamily = MonoFamily,
+                        fontSize = 9.5.sp,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.width(24.dp),
+                    )
+                    Text(
+                        newLabel,
+                        color = MistFaint,
+                        fontFamily = MonoFamily,
+                        fontSize = 9.5.sp,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.width(24.dp).padding(end = 4.dp),
+                    )
+                    Text(
+                        when (line.kind) {
+                            DiffKind.ADDED -> "+"
+                            DiffKind.REMOVED -> "−"
+                            DiffKind.SAME -> " "
+                        },
+                        color = color.copy(alpha = 0.8f),
+                        fontFamily = MonoFamily,
+                        fontSize = 11.sp,
+                        modifier = Modifier.width(12.dp),
+                    )
+                    Text(
+                        highlightLine(line.text.ifEmpty { " " }, language),
+                        color = color,
+                        fontFamily = MonoFamily,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                when (line.kind) {
+                    DiffKind.ADDED -> newNo++
+                    DiffKind.REMOVED -> oldNo++
+                    DiffKind.SAME -> {
+                        oldNo++
+                        newNo++
+                    }
+                }
             }
         }
         if (lines.size > shown.size) {
