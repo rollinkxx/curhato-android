@@ -41,8 +41,8 @@ Lima kelas input/kegagalan yang paling mungkin membuat pengguna kecewa dan harus
 - **v0.3.0 sudah rilis** (versionCode 6, SHA `6800ae8e...`): image fix, Photo Picker, AppError, redaksi token, diff, terminal.
 - **v0.2.1** juga rilis khusus image fix (versionCode 5).
 - 35 test (34 offline + 1 live opsional) lulus, lint bersih, CI hijau.
-- **Empat masalah baru ditemukan:** `PickVisualMedia` hanya bisa memilih **1 gambar**, preview tidak tampil, **Enter langsung mengirim**, dan **ikon/teks notifikasi foreground** terasa generik/robotik. Belum ada fix.
-- **Target berikutnya:** hotfix **0.3.1** untuk multi-select, preview dari data URI, composer multi-baris, dan notifikasi yang lebih estetik.
+- **Lima masalah baru ditemukan:** `PickVisualMedia` hanya bisa memilih **1 gambar**, preview tidak tampil, **Enter langsung mengirim**, ikon/copy notifikasi generik, dan **tema terlalu gelap + font terlalu kecil**. Belum ada fix.
+- **Target berikutnya:** hotfix **0.3.1** untuk multi-select, preview, composer multi-baris, notifikasi, dan readability relief; tema penuh di **0.4.0**.
 - Job emulator CI tetap manual (`workflow_dispatch`).
 
 ## Definition of Wow (release gate)
@@ -62,7 +62,7 @@ Curhato baru boleh disebut "sangat wow" jika semua ini terpenuhi:
 | Fase | Versi | Hasil | Gate |
 |---|---|---|---|
 | 0. Stop the bleeding | 0.2.1 | Upload gambar benar-benar bekerja + QA matrix | Tidak ada P0/P1 |
-| 0.5 Batch + preview + multiline + notif | 0.3.1 | Pilih 2–4 gambar, preview terlihat, Enter = baris baru, notifikasi rapi | Semua gate + screenshot notifikasi |
+| 0.5 Batch + preview + multiline + notif + readability | 0.3.1 | Pilih 2–4 gambar, preview, multiline, notifikasi, font/contrast | Semua gate + screenshot |
 | 1. Trustworthy core | 0.3.x | Error taxonomy, redaction, real-time contract, background reliability | Contract + background lulus |
 | 2. Wow feel | 0.4.x | Motion system, signature transition, adaptive inspector, live widget | 60 fps + screenshot |
 | 3. Depth | 0.5.x | Attachment non-gambar (jika API), command palette, diff/search/risk | Fitur tidak setengah jadi |
@@ -294,6 +294,47 @@ Run: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
 Expected: PASS.
 
 **Acceptance:** ikon tidak lagi terlihat seperti target generik; copy natural; notifikasi senyap dan tidak membocorkan judul di lock screen; tidak ada regresi notifikasi event.
+
+## Task H5: Readability relief — dark surface & ukuran font
+
+**Kenapa:** `Obsidian = #05060A` hampir hitam, `MistFaint = #6B7590` terlalu redup di atasnya, dan banyak teks memakai 8.5–10sp. Di HP dengan brightness rendah, cockpit terasa berat dan sulit dibaca. Ini bukan redesign; ini relief cepat sebelum tema penuh 0.4.0.
+
+**Files:**
+- Modify: `app/src/main/java/dev/rollink/curhato/ui/Theme.kt`
+- Modify: `ui/Components.kt`, `ui/HomeScreen.kt`, `ui/ConversationScreen.kt`, `ui/InspectorSheet.kt`, `ui/SettingsSheet.kt`, `ui/AuthScreen.kt`, `ui/ProvisioningScreen.kt`, `ui/CodeViews.kt`
+- Test: `app/src/test/java/dev/rollink/curhato/ContrastTest.kt`
+- Test: `app/src/test/java/dev/rollink/curhato/TypeScaleTest.kt`
+
+**Nilai yang dipatok:**
+- Dark surfaces: `Obsidian = #0E1422`, `Obsidian2 = #151D2E`, `Obsidian3 = #1B2538`.
+- Text: `Mist = #F0F4FC`, `MistDim = #C3CCDC`, `MistFaint = #9AA8C0`.
+- Ukuran minimum: label **11sp**, body **14sp**, body kecil **12sp**, code/mono **12sp**.
+- Ganti semua `fontSize` 8.5/9/9.5/10/10.5 menjadi minimal 11sp (kecuali badge teknis yang benar-benar dekoratif, dan itu pun minimal 10sp).
+- Line height dinaikkan 1–2sp agar tidak sesak.
+- Tidak ada perubahan layout besar; hanya warna/typography.
+
+- [ ] **Step 1: Tulis `ContrastTest`**
+
+Hitung rasio WCAG `Mist/Obsidian`, `MistDim/Obsidian2`, `MistFaint/Obsidian`; assert body text ≥ 4.5:1 dan large text ≥ 3:1.
+
+- [ ] **Step 2: Tulis `TypeScaleTest`**
+
+Definisikan `object TypeScale { const val LABEL = 11; const val BODY_SMALL = 12; const val BODY = 14; const val CODE = 12 }` di `Theme.kt`; test semua nilai ≥ 11 dan body ≥ 14.
+
+- [ ] **Step 3: Terapkan palette + font**
+
+Ganti nilai warna dan semua `fontSize` di file yang tercantum. Jangan mengubah struktur komponen.
+
+- [ ] **Step 4: Uji visual**
+
+Font scale 1.0, 1.3, 2.0; portrait + landscape; cockpit, inspector, settings, auth. Tidak boleh ada teks terpotong/overlap.
+
+- [ ] **Step 5: Test + lint + build**
+
+Run: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
+Expected: PASS.
+
+**Acceptance:** layar tidak lagi terasa “hitam pekat”; teks sekunder terbaca; tidak ada teks < 11sp; font scale 200% tidak memotong kontrol; screenshot sebelum/sesudah.
 
 ---
 
@@ -567,6 +608,36 @@ Env: `OPENHANDS_API_KEY`, `OPENHANDS_TEST_CONVERSATION_ID`. Kirim pesan "Tes rea
 ---
 
 # Phase 2 — Wow Feel (0.4.x)
+
+## Task 9A: Theme modes + typography system (0.4.0)
+
+**Kenapa:** Relief 0.3.1 hanya mengangkat warna dan ukuran font. Untuk benar-benar “wow”, Curhato butuh **System / Light / Dark** dan typography yang konsisten, bukan warna hardcoded per layar.
+
+**Files:**
+- Modify: `ui/Theme.kt` — `CurhatoPalette`, `LocalCurhatoPalette`, `DarkPalette`, `LightPalette`, `CurhatoTypography`.
+- Modify: `ui/App.kt`, `MainActivity.kt`, `ui/SettingsSheet.kt`, `data/SecurePrefs.kt`.
+- Modify: semua layar yang memakai `Obsidian`, `Mist`, `Glass`, `Hairline` langsung.
+- Test: `ContrastTest.kt`, `ThemeModeTest.kt`.
+
+**Interfaces:**
+```kotlin
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+val LocalCurhatoPalette = staticCompositionLocalOf { DarkPalette }
+@Composable fun CurhatoTheme(themeMode: ThemeMode, content: @Composable () -> Unit)
+```
+- Default `SYSTEM`; pilihan disimpan di `SecurePrefs.themeMode`.
+- `LightPalette`: background `#F5F7FB`, surface `#FFFFFF`, text `#0B1020`, secondary `#46536B`, accent teal/violet versi lebih gelap untuk kontras.
+- `CurhatoTypography`: body 15sp, bodySmall 13sp, label 12sp, code 12.5sp; semua ≥ 11sp.
+- Settings: segmented control System/Light/Dark + preview singkat.
+- Semua warna layar memakai `LocalCurhatoPalette.current`, bukan konstanta global.
+
+- [ ] Test `ThemeMode` parsing/persistence.
+- [ ] Test kontras dark & light.
+- [ ] Ganti warna hardcoded di seluruh `ui/`.
+- [ ] Screenshot light/dark/system, font scale 1.0/2.0.
+- [ ] Commit.
+
+**Acceptance:** pilihan tema bekerja dan tersimpan; light theme tidak sekadar invert; kontras AA; tidak ada warna hardcoded tersisa di layar utama.
 
 ## Task 9: Motion system + signature transition
 

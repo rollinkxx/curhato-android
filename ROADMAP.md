@@ -10,7 +10,9 @@ Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, 
 - **Preview gambar**: `ImageAttach.previewDataUri` dari data URI, bukan membaca ulang content URI; fallback ikon/pesan.
 - **Composer multi-baris**: `MessageField` dengan `ImeAction.Default`; Enter = newline, Ctrl+Enter/tombol = kirim.
 - **Notifikasi**: ikon `ic_stat_curhato` + copy “Agent sedang bekerja” + privasi lock screen.
-- Rilis 0.3.1 setelah keempatnya lulus.
+- **Readability relief**: permukaan lebih terang, teks sekunder lebih kontras, minimum font 11sp/body 14sp/code 12sp.
+- Rilis 0.3.1 setelah kelimanya lulus.
+- **0.4.0**: tema System/Light/Dark + typography system.
 - Belum dieksekusi.
 
 ## Status 0.3.0
