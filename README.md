@@ -2,21 +2,30 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.4.0** (versionCode 9)
+- **Package:** `rollink.curhato` · versi **0.5.0** (versionCode 10)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
 - **Ukuran APK:** ~1,55 MiB
-- **APK rilis:** [curhato-0.4.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.4.0/curhato-0.4.0.apk)
-- **SHA-256 APK:** `01e05eea6a6d93e65abee0c11455dddf41acbd93fe891bb820909c64bfa8721b`
+- **APK rilis:** [curhato-0.5.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.5.0/curhato-0.5.0.apk)
+- **SHA-256 APK:** `a68c1fdaf9531ccad31eed941ed1fef9660fa0ac9caba78bba3409a9fa43eac9`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.4.0.apk
+adb install -r curhato-0.5.0.apk
 ```
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
+
+## Baru di 0.5.0
+
+- **Tema System / Light / Dark** di Pengaturan → Tampilan.
+- **Palette token**: surface, teks, glass, hairline, dan aksen berubah mengikuti tema.
+- **Typography system**: `TypeScale` + `CurhatoTypography`; body 14sp, label 11sp, code 12sp.
+- **Syntax highlight adaptif**: warna kode menyesuaikan tema terang/gelap.
+- Tombol aksen memakai `onAccent` agar tetap kontras di kedua tema.
+- 50 test (49 offline + 1 live opsional), lint bersih.
 
 ## Baru di 0.4.0
 
@@ -202,7 +211,7 @@ keyPassword=...
 
 ## Test
 
-48 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
+49 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
 
 - normalisasi `MessageEvent`, `ActionEvent` + `ObservationEvent`, status, error, security risk,
 - dedupe/merge timeline berdasarkan `tool_call_id`,
@@ -240,7 +249,7 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 - **Terminal** bukan raw shell: OpenHands runtime tidak mengekspos endpoint bash, jadi perintah dikirim sebagai pesan agar agent menjalankannya.
 - **PR** hanya bisa dibuka di GitHub; approve/merge belum diekspos API.
 - Lampiran berupa gambar; berkas non-gambar belum diunggah ke workspace.
-- Tema masih **dark-only**; pilihan System/Light/Dark dijadwalkan di **0.5.0**.
+- Tema System/Light/Dark sudah tersedia; audit visual lanjutan bisa dilakukan di 0.6.0.
 - Pemilihan gambar sudah **batch 2–4**, preview dari data URI, dan composer multi-baris.
 - Runtime action sudah memakai URL tunggal; tombol Stop/Pause/Run perlu diverifikasi di HP.
 - Gambar timeline dirender dari data URI/HTTPS; URL gambar yang memerlukan auth tambahan bisa gagal dan menampilkan placeholder.
