@@ -2,21 +2,35 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.3.2** (versionCode 8)
+- **Package:** `rollink.curhato` · versi **0.4.0** (versionCode 9)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
 - **Ukuran APK:** ~1,55 MiB
-- **APK rilis:** [curhato-0.3.2.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.3.2/curhato-0.3.2.apk)
-- **SHA-256 APK:** `9312781a33615e6a6b58feb57f99daad0b3efb90de3dabbcfe516ac58237b590`
+- **APK rilis:** [curhato-0.4.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.4.0/curhato-0.4.0.apk)
+- **SHA-256 APK:** `01e05eea6a6d93e65abee0c11455dddf41acbd93fe891bb820909c64bfa8721b`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.3.2.apk
+adb install -r curhato-0.4.0.apk
 ```
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
+
+## Baru di 0.4.0
+
+- **Buka percakapan langsung di pesan terbaru**, instan tanpa animasi dari atas.
+- **Pill “Pesan baru ↓”** saat Anda membaca pesan lama; auto-follow hanya saat near-bottom.
+- **Status Home sinkron**: banner Offline tidak lagi basi, pill online/offline mengikuti state.
+- **“Running” ganda hilang** di header percakapan dan kartu Home.
+- **Notifikasi**: tap service notification tidak lagi membuka percakapan `"none"`; intent tidak diproses dua kali.
+- **Provisioning timeout** 5 menit, tidak polling selamanya.
+- **Background**: cursor notifikasi mengikuti percakapan aktif; 401 tidak retry tanpa akhir.
+- **Cache pencarian** tidak menimpa daftar utama; request lama tidak menimpa hasil baru.
+- **Gambar**: preview composer tidak decode di main thread; HTTPS image punya timeout; widget refresh saat event.
+- **Banner Offline** tidak lagi menutupi judul.
+- 49 test (48 offline + 1 live opsional), lint bersih.
 
 ## Perbaikan 0.3.2
 
@@ -188,7 +202,7 @@ keyPassword=...
 
 ## Test
 
-43 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
+48 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
 
 - normalisasi `MessageEvent`, `ActionEvent` + `ObservationEvent`, status, error, security risk,
 - dedupe/merge timeline berdasarkan `tool_call_id`,
@@ -226,7 +240,7 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 - **Terminal** bukan raw shell: OpenHands runtime tidak mengekspos endpoint bash, jadi perintah dikirim sebagai pesan agar agent menjalankannya.
 - **PR** hanya bisa dibuka di GitHub; approve/merge belum diekspos API.
 - Lampiran berupa gambar; berkas non-gambar belum diunggah ke workspace.
-- Tema masih **dark-only**; pilihan System/Light/Dark dijadwalkan di **0.4.0**.
+- Tema masih **dark-only**; pilihan System/Light/Dark dijadwalkan di **0.5.0**.
 - Pemilihan gambar sudah **batch 2–4**, preview dari data URI, dan composer multi-baris.
 - Runtime action sudah memakai URL tunggal; tombol Stop/Pause/Run perlu diverifikasi di HP.
 - Gambar timeline dirender dari data URI/HTTPS; URL gambar yang memerlukan auth tambahan bisa gagal dan menampilkan placeholder.

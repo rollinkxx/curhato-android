@@ -452,7 +452,7 @@ Commit, push `main`, buat release `v0.3.3`, upload APK, verifikasi SHA, pastikan
 
 ## Execution Handoff
 
-Plan ini **belum dieksekusi**. Setelah review:
+Plan ini **sudah dieksekusi sebagai 0.4.0**.
 
 - **Native** — saya kerjakan Task 1–7 langsung, karena semuanya di satu layar dan saling terkait.
 - **Subagent-driven** — tiap task diimplementasikan dan direview terpisah; lebih ketat, lebih lambat.

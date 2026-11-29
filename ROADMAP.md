@@ -1,16 +1,17 @@
 # Curhato Android — Roadmap & Plan (P0–P2)
 
-Baseline saat ini: **v0.3.2** (versionCode 8), APK signed, 43 unit test offline + 1 live contract test, lint bersih, CI hijau. Aplikasi sudah native, memakai data OpenHands asli, punya Plan/Code, timeline, composer, inspector, dan kontrol runtime.
+Baseline saat ini: **v0.4.0** (versionCode 9), APK signed, 48 unit test offline + 1 live contract test, lint bersih, CI hijau. Aplikasi sudah native, memakai data OpenHands asli, punya Plan/Code, timeline, composer, inspector, dan kontrol runtime.
 
 Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, cakupan, file yang disentuh, kriteria selesai, dan risiko. Urutan P0 → P1 → P2 sengaja dibuat agar “wow” datang dari pengalaman inti lebih dulu, bukan dari menambah tab.
 
 
-## Status 0.3.3 (planned)
-- **Scroll**: buka percakapan langsung di pesan terbaru; auto-follow hanya near-bottom; pill “Pesan baru ↓” saat membaca pesan lama.
-- **Status Home**: bersihkan flag `offline` saat daftar berhasil dimuat; pill online/offline mengikuti state, bukan hardcoded.
-- **Header/kartu**: sembunyikan pill sandbox jika labelnya sama dengan execution (bug “Running” ganda).
-- Plan: `docs/superpowers/plans/2026-11-29-conversation-scroll-newest.md`.
-- Belum dieksekusi.
+## Status 0.4.0 (released)
+- **Scroll**: initial jump instan, near-bottom auto-follow, pill “Pesan baru ↓”, pagination aman.
+- **Home/status**: flag offline dibersihkan saat sukses; pill online/offline mengikuti state; “Running” ganda dihapus.
+- **P0/P1 reliability**: notifikasi `"none"`, intent dobel, provisioning timeout, cursor background, 401 loop, cache pencarian/race.
+- **Performa/UX**: preview gambar off-main-thread, timeout HTTPS, banner tidak menutupi judul, widget refresh.
+- 49 test (48 offline + 1 live), lint bersih, APK signed, CI hijau.
+- **0.5.0 berikutnya**: tema System/Light/Dark + typography system.
 
 ## Status 0.3.2 (released)
 - **Image timeline**: `MessageItem.images` + `contentImages`; render data URI/HTTPS; optimistic preview.
