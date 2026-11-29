@@ -2,21 +2,28 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.5.0** (versionCode 10)
+- **Package:** `rollink.curhato` · versi **0.6.0** (versionCode 11)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
 - **Ukuran APK:** ~1,55 MiB
-- **APK rilis:** [curhato-0.5.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.5.0/curhato-0.5.0.apk)
-- **SHA-256 APK:** `a68c1fdaf9531ccad31eed941ed1fef9660fa0ac9caba78bba3409a9fa43eac9`
+- **APK rilis:** [curhato-0.6.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.6.0/curhato-0.6.0.apk)
+- **SHA-256 APK:** `ed130e8871f1af9b0211d15ef133cd2f6d4ac5ed69a18b71077fae96e5a498c5`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.5.0.apk
+adb install -r curhato-0.6.0.apk
 ```
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
+
+## Baru di 0.6.0
+
+- **Repository boundary**: `ConversationDataRepository` menangani daftar, event, cache, kirim pesan, dan start task; ViewModel tidak lagi memanggil API/cache langsung untuk alur itu.
+- **Notification coordinator**: `decideNotification` menjadi satu sumber aturan notifikasi untuk `AgentService` dan `CatchUpWorker`; logika duplikat dihapus.
+- **Test baru**: `NotificationDeciderTest`; total 54 test (53 offline + 1 live opsional).
+- Lint bersih, APK signed.
 
 ## Baru di 0.5.0
 
@@ -211,7 +218,7 @@ keyPassword=...
 
 ## Test
 
-49 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
+53 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
 
 - normalisasi `MessageEvent`, `ActionEvent` + `ObservationEvent`, status, error, security risk,
 - dedupe/merge timeline berdasarkan `tool_call_id`,
@@ -249,7 +256,7 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 - **Terminal** bukan raw shell: OpenHands runtime tidak mengekspos endpoint bash, jadi perintah dikirim sebagai pesan agar agent menjalankannya.
 - **PR** hanya bisa dibuka di GitHub; approve/merge belum diekspos API.
 - Lampiran berupa gambar; berkas non-gambar belum diunggah ke workspace.
-- Tema System/Light/Dark sudah tersedia; audit visual lanjutan bisa dilakukan di 0.6.0.
+- Tema System/Light/Dark sudah tersedia; audit visual lanjutan bisa dilakukan di 0.7.0.
 - Pemilihan gambar sudah **batch 2–4**, preview dari data URI, dan composer multi-baris.
 - Runtime action sudah memakai URL tunggal; tombol Stop/Pause/Run perlu diverifikasi di HP.
 - Gambar timeline dirender dari data URI/HTTPS; URL gambar yang memerlukan auth tambahan bisa gagal dan menampilkan placeholder.

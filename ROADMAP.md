@@ -1,9 +1,15 @@
 # Curhato Android — Roadmap & Plan (P0–P2)
 
-Baseline saat ini: **v0.5.0** (versionCode 10), APK signed, 49 unit test offline + 1 live contract test, lint bersih, CI hijau. Aplikasi sudah native, memakai data OpenHands asli, punya Plan/Code, timeline, composer, inspector, dan kontrol runtime.
+Baseline saat ini: **v0.6.0** (versionCode 11), APK signed, 53 unit test offline + 1 live contract test, lint bersih, CI hijau. Aplikasi sudah native, memakai data OpenHands asli, punya Plan/Code, timeline, composer, inspector, dan kontrol runtime.
 
 Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, cakupan, file yang disentuh, kriteria selesai, dan risiko. Urutan P0 → P1 → P2 sengaja dibuat agar “wow” datang dari pengalaman inti lebih dulu, bukan dari menambah tab.
 
+
+## Status 0.6.0 (released)
+- **Repository**: `ConversationDataRepository` untuk daftar/event/cache/send/start.
+- **Notification coordinator**: satu `decideNotification` untuk service + worker.
+- 54 test (53 offline + 1 live), lint bersih, APK signed, CI hijau.
+- **0.7.0 berikutnya**: localization, a11y, baseline, motion/adaptive/widget live.
 
 ## Status 0.5.0 (released)
 - **Theme modes**: System/Light/Dark + palette token; aksen terang/gelap.
