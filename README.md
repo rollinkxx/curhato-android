@@ -172,6 +172,10 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 - Memerlukan koneksi ke OpenHands Cloud.
 - Mode hanya bisa dipilih saat percakapan dibuat; tidak ada switch di tengah percakapan.
 
+## Roadmap
+
+Rencana P0–P2 ada di [ROADMAP.md](ROADMAP.md). P0 fokus pada real-time stream, notifikasi background, motion/haptics, on-device QA, badge mode, dan reliability — sebelum menambah fitur P1/P2.
+
 ## Lisensi
 
 MIT © 2026 rollinkxx

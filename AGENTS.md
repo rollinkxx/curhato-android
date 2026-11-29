@@ -24,6 +24,10 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 - Use `assertSafePath` before any file read.
 - No mocks in production paths. Unit tests may use fixtures, but the app must talk to real OpenHands.
 
+## Roadmap
+
+Follow `ROADMAP.md`. Do P0 before P1/P2; each item needs tests and on-device evidence.
+
 ## UI conventions
 
 - Colors/type: `ui/Theme.kt`. Do not hardcode new palette values outside it.
