@@ -189,7 +189,7 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 - Lampiran berupa gambar; berkas non-gambar belum diunggah ke workspace.
 - **Localization EN penuh belum selesai**; UI utama masih Indonesia. Infrastruktur resource ada untuk nama aplikasi/shortcut.
 - **Baseline profile/macrobenchmark** belum digenerate; R8 full mode dan startup trace sudah aktif.
-- Screenshot emulator CI saat ini menguji layar login; alur cockpit memerlukan token.
+- Job emulator manual (`workflow_dispatch`) menguji layar login dan menyimpan screenshot; alur cockpit memerlukan token.
 - Memerlukan koneksi ke OpenHands Cloud.
 - Mode hanya bisa dipilih saat percakapan dibuat; tidak ada switch di tengah percakapan.
 

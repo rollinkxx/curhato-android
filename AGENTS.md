@@ -44,4 +44,4 @@ Follow `ROADMAP.md`. Do P0 before P1/P2; each item needs tests and on-device evi
 
 ## Known limits (0.2.0)
 
-WebSocket with polling fallback; background notifications via foreground service + WorkManager; images, syntax highlighting, offline cache, tablet two-pane, widget/shortcuts. Still partial: full EN localization, baseline profile, raw terminal (agent-mediated), PR approve/merge, non-image uploads.
+WebSocket with polling fallback; background notifications via foreground service + WorkManager; images, syntax highlighting, offline cache, tablet two-pane, widget/shortcuts. Still partial: full EN localization, baseline profile, raw terminal (agent-mediated), PR approve/merge, non-image uploads. Emulator smoke is manual (`workflow_dispatch`).
