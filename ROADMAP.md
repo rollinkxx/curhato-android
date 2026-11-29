@@ -5,6 +5,10 @@ Baseline saat ini: **v0.1.2** (versionCode 3), APK signed, 13 unit test offline 
 Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, cakupan, file yang disentuh, kriteria selesai, dan risiko. Urutan P0 → P1 → P2 sengaja dibuat agar “wow” datang dari pengalaman inti lebih dulu, bukan dari menambah tab.
 
 
+## Status 0.3.0
+- **Quality core**: AppError + pesan Indonesia, redaksi token, crash log lokal.
+- **Proof of work**: diff dengan syntax/line numbers/copy patch; terminal dengan exit code/copy/search.
+- 35 test, lint bersih, APK signed.
 ## Status 0.2.1
 
 - **Upload gambar**: fixed false `BitmapFactory` bounds failure; Photo Picker; ComposerDraft; HEIC/AVIF fallback; 26 test.

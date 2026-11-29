@@ -2,21 +2,29 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.2.1** (versionCode 5)
+- **Package:** `rollink.curhato` · versi **0.3.0** (versionCode 6)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
-- **Ukuran APK:** ~1,54 MiB
-- **APK rilis:** [curhato-0.2.1.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.2.1/curhato-0.2.1.apk)
-- **SHA-256 APK:** `4ccd81bfd99ee24dd4eaa36008073b0d6c952667596d7c76cfda1ef0a78b2a4d`
+- **Ukuran APK:** ~1,55 MiB
+- **APK rilis:** [curhato-0.3.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.3.0/curhato-0.3.0.apk)
+- **SHA-256 APK:** `6800ae8ee63e30102a5a2c993c18a442927ca7131008957aa24cf42d0e596531`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.2.1.apk
+adb install -r curhato-0.3.0.apk
 ```
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
+
+## Baru di 0.3.0
+
+- **Error taxonomy**: `AppError` memetakan 401/403, 429, 5xx, IOException, validasi, dan error tak dikenal ke pesan Indonesia yang manusiawi.
+- **Redaksi token + crash log lokal**: `Authorization`, `api_key`, dan token disamarkan; stack trace ditulis ke `filesDir/crashes` tanpa jaringan.
+- **Diff yang bisa diverifikasi**: syntax highlight per baris, nomor baris lama/baru, path file, dan tombol **Salin patch**.
+- **Terminal yang bisa ditindaklanjuti**: exit code/status, tombol salin command dan output, pencarian command/output di Inspector.
+- 35 test (34 offline + 1 live opsional), lint bersih.
 
 ## Perbaikan 0.2.1
 
@@ -163,7 +171,7 @@ keyPassword=...
 
 ## Test
 
-25 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
+34 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
 
 - normalisasi `MessageEvent`, `ActionEvent` + `ObservationEvent`, status, error, security risk,
 - dedupe/merge timeline berdasarkan `tool_call_id`,
@@ -171,7 +179,10 @@ keyPassword=...
 - pembentukan file tree + dedupe,
 - parser ANSI dan diff LCS,
 - pembaca gambar: sampling, data URI, error format,
-- state composer: batas 4 gambar, processing, clear.
+- state composer: batas 4 gambar, processing, clear,
+- mapping error API/IO/security dan pesan manusiawi,
+- redaksi token dan header sensitif,
+- patch diff (header, prefix, baris).
 
 ```bash
 OPENHANDS_API_KEY=... ./gradlew :app:testDebugUnitTest --tests "*LiveApiTest"
