@@ -8,7 +8,7 @@
 
 **Tech Stack:** Kotlin, Jetpack Compose, `LazyListState`, `snapshotFlow`/`derivedStateOf`, JUnit4.
 
-**Spec:** Pilihan pengguna **A** (2026-11-29) · kode `ConversationScreen.kt` saat ini · bug “Running” ganda di header.
+**Spec:** Pilihan pengguna **A** (2026-11-29) · kode `ConversationScreen.kt` saat ini · bug “Running” ganda di header/kartu · banner Offline palsu di Home.
 
 ## Global Constraints
 
@@ -32,10 +32,75 @@
 
 ---
 
-## Task 1: Hilangkan “Running” ganda di header
+## Task 0: Sinkronkan status online/offline di Home
+
+**Kenapa:** `UiState.offline` bisa tetap `true` setelah percakapan berhasil dimuat, karena `loadConversations()` sukses tidak pernah mengubahnya. Sementara pill Home selalu `Pill("online", ...)` hardcoded. Hasilnya banner “Offline” dan pill “online” tampil bersamaan.
+
+**Files:**
+- Modify: `app/src/main/java/dev/rollink/curhato/CurhatoViewModel.kt` (`loadConversations`)
+- Modify: `app/src/main/java/dev/rollink/curhato/ui/HomeScreen.kt` (pill status)
+- Test: `app/src/test/java/dev/rollink/curhato/HomeStatusTest.kt`
+
+**Interfaces:**
+```kotlin
+internal fun homeConnectionLabel(offline: Boolean): String
+```
+- `true` → `"offline"`, `false` → `"online"`.
+
+- [ ] **Step 1: Tulis test label**
+
+`HomeStatusTest`: `homeConnectionLabel(true) == "offline"`; `homeConnectionLabel(false) == "online"`.
+
+Run: `./gradlew :app:testDebugUnitTest --tests "dev.rollink.curhato.HomeStatusTest"`
+Expected: FAIL karena helper belum ada.
+
+- [ ] **Step 2: Bersihkan flag saat sukses**
+
+Di `loadConversations()` sukses, tambahkan `offline = false` pada `_state.update`.
+
+Di catch:
+```kotlin
+val mapped = e.toAppError()
+_state.update {
+    it.copy(
+        conversationsLoading = false,
+        offline = mapped is AppError.Network,
+        error = mapped.userMessage(),
+    )
+}
+```
+Jangan set `offline = true` untuk 401/429/5xx; itu bukan “offline”.
+
+- [ ] **Step 3: Pakai label di Home**
+
+Ganti:
+```kotlin
+Pill("online", AuroraTeal, dot = true)
+```
+dengan:
+```kotlin
+Pill(
+    homeConnectionLabel(state.offline),
+    if (state.offline) AuroraRose else AuroraTeal,
+    dot = true,
+)
+```
+
+- [ ] **Step 4: Test + commit**
+
+Run: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
+Expected: PASS.
+
+```bash
+git add app/src/main/java/dev/rollink/curhato/CurhatoViewModel.kt         app/src/main/java/dev/rollink/curhato/ui/HomeScreen.kt         app/src/test/java/dev/rollink/curhato/HomeStatusTest.kt
+git commit -m "fix(home): clear stale offline flag and reflect connection state"
+```
+
+## Task 1: Hilangkan “Running” ganda di header dan kartu Home
 
 **Files:**
 - Modify: `app/src/main/java/dev/rollink/curhato/ui/ConversationScreen.kt` (header status row)
+- Modify: `app/src/main/java/dev/rollink/curhato/ui/HomeScreen.kt` (`ConversationRow`)
 - Test: `app/src/test/java/dev/rollink/curhato/StatusPillTest.kt`
 
 **Interfaces:**
@@ -60,15 +125,23 @@ internal fun shouldShowSandboxPill(sandbox: String?, execution: String?): Boolea
 Run: `./gradlew :app:testDebugUnitTest --tests "dev.rollink.curhato.StatusPillTest"`
 Expected: FAIL karena helper belum ada.
 
-- [ ] **Step 3: Implementasikan helper + pakai di header**
+- [ ] **Step 3: Implementasikan helper + pakai di header dan kartu**
 
-Tambahkan helper di `ConversationScreen.kt` (atau `ui/StatusPills.kt`). Di row pill:
+Tambahkan helper di `ConversationScreen.kt` (atau `ui/StatusPills.kt`). Di header:
 ```kotlin
 if (shouldShowSandboxPill(state.sandbox, state.execution)) {
     Pill(humanStatus(state.sandbox), statusColor(state.sandbox), dot = true)
     Spacer(Modifier.width(5.dp))
 }
 Pill(humanStatus(state.execution), statusColor(state.execution))
+```
+Di `HomeScreen.ConversationRow`, lakukan hal yang sama dengan `conversation.sandboxStatus` dan `status`:
+```kotlin
+if (shouldShowSandboxPill(conversation.sandboxStatus, status)) {
+    Pill(humanStatus(conversation.sandboxStatus), statusColor(conversation.sandboxStatus), dot = true)
+    Spacer(Modifier.width(5.dp))
+}
+Pill(humanStatus(status), statusColor(status))
 ```
 Jangan mengubah urutan pill lain (`langkah`, mode, biaya, live).
 
@@ -317,6 +390,8 @@ git commit -m "feat(scroll): force bottom after sending a message"
 - [ ] **Step 1: Tulis checklist**
 
 Matrix:
+0. Home sukses load → banner Offline hilang, pill `online`; mode airplane → banner Offline + pill `offline`.
+0b. Kartu Home dan header percakapan tidak menampilkan dua pill “Running”.
 1. Buka percakapan 100+ event → langsung di pesan terbaru, tanpa animasi dari atas.
 2. Buka dari cache lalu network merge → tetap di bawah.
 3. Scroll ke atas 10 layar → event baru masuk → posisi tetap, pill muncul.
@@ -371,7 +446,7 @@ Expected: `versionCode='9' versionName='0.3.3'`; sertifikat `ce3ae2eb...`.
 
 Commit, push `main`, buat release `v0.3.3`, upload APK, verifikasi SHA, pastikan CI hijau.
 
-**Acceptance:** semua QA scroll lulus; pill hanya muncul saat jauh dari bawah; initial open instan; tidak ada “Running” ganda.
+**Acceptance:** semua QA scroll lulus; pill hanya muncul saat jauh dari bawah; initial open instan; tidak ada “Running” ganda; banner Offline tidak muncul saat koneksi sukses.
 
 ---
 

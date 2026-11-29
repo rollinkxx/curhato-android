@@ -7,7 +7,8 @@ Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, 
 
 ## Status 0.3.3 (planned)
 - **Scroll**: buka percakapan langsung di pesan terbaru; auto-follow hanya near-bottom; pill “Pesan baru ↓” saat membaca pesan lama.
-- **Header**: sembunyikan pill sandbox jika labelnya sama dengan execution (bug “Running” ganda).
+- **Status Home**: bersihkan flag `offline` saat daftar berhasil dimuat; pill online/offline mengikuti state, bukan hardcoded.
+- **Header/kartu**: sembunyikan pill sandbox jika labelnya sama dengan execution (bug “Running” ganda).
 - Plan: `docs/superpowers/plans/2026-11-29-conversation-scroll-newest.md`.
 - Belum dieksekusi.
 
