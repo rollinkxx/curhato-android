@@ -41,8 +41,8 @@ Lima kelas input/kegagalan yang paling mungkin membuat pengguna kecewa dan harus
 - **v0.3.0 sudah rilis** (versionCode 6, SHA `6800ae8e...`): image fix, Photo Picker, AppError, redaksi token, diff, terminal.
 - **v0.2.1** juga rilis khusus image fix (versionCode 5).
 - 35 test (34 offline + 1 live opsional) lulus, lint bersih, CI hijau.
-- **Lima masalah baru ditemukan:** `PickVisualMedia` hanya bisa memilih **1 gambar**, preview tidak tampil, **Enter langsung mengirim**, ikon/copy notifikasi generik, dan **tema terlalu gelap + font terlalu kecil**. Belum ada fix.
-- **Target berikutnya:** hotfix **0.3.1** untuk multi-select, preview, composer multi-baris, notifikasi, dan readability relief; tema penuh di **0.4.0**.
+- **Enam masalah ditemukan:** `PickVisualMedia` single-select, preview tidak tampil, Enter mengirim, ikon/copy notifikasi generik, tema terlalu gelap/font kecil, dan **`runtimeAction` berpotensi membentuk URL ganda** (`/api/conversations/{id}/api/conversations/{id}/pause`). Belum ada fix.
+- **Target berikutnya:** hotfix **0.3.1** untuk multi-select, preview, composer multi-baris, notifikasi, readability relief, dan reliability runtime action; tema penuh di **0.4.0**.
 - Job emulator CI tetap manual (`workflow_dispatch`).
 
 ## Definition of Wow (release gate)
@@ -62,7 +62,7 @@ Curhato baru boleh disebut "sangat wow" jika semua ini terpenuhi:
 | Fase | Versi | Hasil | Gate |
 |---|---|---|---|
 | 0. Stop the bleeding | 0.2.1 | Upload gambar benar-benar bekerja + QA matrix | Tidak ada P0/P1 |
-| 0.5 Batch + preview + multiline + notif + readability | 0.3.1 | Pilih 2–4 gambar, preview, multiline, notifikasi, font/contrast | Semua gate + screenshot |
+| 0.5 Batch + preview + multiline + notif + readability + runtime | 0.3.1 | Pilih 2–4 gambar, preview, multiline, notifikasi, font/contrast, pause/stop benar | Semua gate + real conversation |
 | 1. Trustworthy core | 0.3.x | Error taxonomy, redaction, real-time contract, background reliability | Contract + background lulus |
 | 2. Wow feel | 0.4.x | Motion system, signature transition, adaptive inspector, live widget | 60 fps + screenshot |
 | 3. Depth | 0.5.x | Attachment non-gambar (jika API), command palette, diff/search/risk | Fitur tidak setengah jadi |
@@ -335,6 +335,58 @@ Run: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
 Expected: PASS.
 
 **Acceptance:** layar tidak lagi terasa “hitam pekat”; teks sekunder terbaca; tidak ada teks < 11sp; font scale 200% tidak memotong kontrol; screenshot sebelum/sesudah.
+
+## Task H6: Reliability runtime action (URL ganda)
+
+**Kenapa:** `runtimeAction` memakai `absoluteBase = conversation.conversationUrl` (yang sudah berisi `/api/conversations/{id}`), lalu menambahkan path `/api/conversations/{id}/{action}`. Hasilnya berpotensi:
+`https://host/api/conversations/{id}/api/conversations/{id}/pause`.
+Artinya tombol **Stop**, **Pause**, dan **Run** bisa 404.
+
+**Files:**
+- Modify: `app/src/main/java/dev/rollink/curhato/data/Api.kt`
+- Test: `app/src/test/java/dev/rollink/curhato/RuntimeActionUrlTest.kt`
+- Optional: `app/src/main/java/dev/rollink/curhato/data/SessionSocket.kt` (komentar konvensi URL)
+
+**Interfaces:**
+```kotlin
+internal fun runtimeActionUrl(conversationUrl: String, conversationId: String, action: String): String
+```
+- `runtimeActionUrl("https://host/api/conversations/abc", "abc", "pause")` → `https://host/api/conversations/abc/pause`.
+- Prefix runtime dipertahankan: `https://host/prefix/api/conversations/abc` → `https://host/prefix/api/conversations/abc/pause`.
+- Trailing slash dinormalisasi.
+- URL tanpa `/api/conversations/{id}` ditolak.
+
+- [ ] **Step 1: Tulis test URL yang gagal**
+
+`RuntimeActionUrlTest`:
+- tanpa prefix → tidak ada `/api/conversations/abc/api/conversations/abc`.
+- dengan prefix → prefix tetap.
+- trailing slash → satu slash.
+- URL invalid → `IllegalArgumentException`.
+
+Run: `./gradlew :app:testDebugUnitTest --tests "dev.rollink.curhato.RuntimeActionUrlTest"`
+Expected: FAIL karena helper belum ada.
+
+- [ ] **Step 2: Implementasikan helper + gunakan di `runtimeAction`**
+
+Bangun URL final sekali; jangan menggabungkan `conversationUrl` dengan path lengkap. Gunakan `Request.Builder().url(fullUrl)` atau helper request yang menerima URL absolut. Pertahankan header `Authorization` dan `X-Session-API-Key`.
+
+- [ ] **Step 3: Test + lint + build**
+
+Run:
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+Expected: PASS.
+
+- [ ] **Step 4: Uji manual dengan percakapan RUNNING**
+
+- Tekan **Stop** → agent berhenti, tidak ada 404.
+- Pause → status paused; Run → status running.
+- Periksa log/URL yang dikirim hanya satu `/api/conversations/{id}`.
+- Ulangi setelah app background/foreground.
+
+**Acceptance:** Stop/Pause/Run memakai URL tunggal yang benar; tidak ada 404; status runtime berubah; test URL lulus.
 
 ---
 

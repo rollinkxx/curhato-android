@@ -11,7 +11,8 @@ Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, 
 - **Composer multi-baris**: `MessageField` dengan `ImeAction.Default`; Enter = newline, Ctrl+Enter/tombol = kirim.
 - **Notifikasi**: ikon `ic_stat_curhato` + copy “Agent sedang bekerja” + privasi lock screen.
 - **Readability relief**: permukaan lebih terang, teks sekunder lebih kontras, minimum font 11sp/body 14sp/code 12sp.
-- Rilis 0.3.1 setelah kelimanya lulus.
+- **Runtime action reliability**: perbaiki URL ganda `/api/conversations/{id}/api/conversations/{id}/{action}`; test Stop/Pause/Run.
+- Rilis 0.3.1 setelah keenamnya lulus.
 - **0.4.0**: tema System/Light/Dark + typography system.
 - Belum dieksekusi.
 
