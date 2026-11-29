@@ -6,7 +6,7 @@ Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) deng
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
 - **Ukuran APK:** ~1,54 MiB
 - **APK rilis:** [curhato-0.2.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.2.0/curhato-0.2.0.apk)
-- **SHA-256 APK:** `821343a399948117fe70c8a4cb8cc0d8d2dab26745201b59da264ea340cec515`
+- **SHA-256 APK:** `8a49bada07d1b86a0012a543794b4c704fb08aad3d0ea674a6069a3d0ae23d15`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
