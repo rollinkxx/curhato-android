@@ -126,13 +126,17 @@ keyPassword=...
 
 ## Test
 
-11 unit test JVM mencakup:
+11 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
 
 - normalisasi `MessageEvent`, `ActionEvent` + `ObservationEvent`, status, error, security risk,
 - dedupe/merge timeline berdasarkan `tool_call_id`,
 - path traversal guard (`..`, absolut, backslash),
 - pembentukan file tree + dedupe,
 - parser ANSI dan diff LCS.
+
+```bash
+OPENHANDS_API_KEY=... ./gradlew :app:testDebugUnitTest --tests "*LiveApiTest"
+```
 
 ```bash
 ./gradlew :app:testDebugUnitTest
