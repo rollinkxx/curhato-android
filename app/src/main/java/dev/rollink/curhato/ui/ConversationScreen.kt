@@ -1,0 +1,759 @@
+package dev.rollink.curhato.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.rollink.curhato.CurhatoViewModel
+import dev.rollink.curhato.UiState
+import dev.rollink.curhato.data.ActionItem
+import dev.rollink.curhato.data.ActionStatus
+import dev.rollink.curhato.data.ErrorItem
+import dev.rollink.curhato.data.MessageItem
+import dev.rollink.curhato.data.Role
+import dev.rollink.curhato.data.StatusItem
+import dev.rollink.curhato.data.TimelineItem
+import dev.rollink.curhato.data.formatCost
+import dev.rollink.curhato.data.humanStatus
+import dev.rollink.curhato.data.relativeTime
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+
+@Composable
+fun ConversationScreen(state: UiState, vm: CurhatoViewModel) {
+    val active = state.active
+    if (active == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = AuroraTeal)
+        }
+        return
+    }
+
+    var menuOpen by remember { mutableStateOf(false) }
+    var renameOpen by remember { mutableStateOf(false) }
+    var deleteOpen by remember { mutableStateOf(false) }
+    var renameValue by remember { mutableStateOf(active.title ?: "") }
+
+    val listState = rememberLazyListState()
+    val atBottom by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()
+            last == null || last.index >= info.totalItemsCount - 1
+        }
+    }
+    LaunchedEffect(state.timeline.size) {
+        if (atBottom && state.timeline.isNotEmpty()) {
+            listState.animateScrollToItem(state.timeline.lastIndex)
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding(),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AuroraIconButton(Icons.Outlined.ArrowBack, "Kembali", vm::back)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    active.title?.takeIf { it.isNotBlank() } ?: "Percakapan",
+                    color = Mist,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StatusDot(state.execution ?: state.sandbox, 5.dp)
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        listOfNotNull(
+                            humanStatus(state.sandbox),
+                            active.selectedRepository ?: active.llmModel,
+                        ).joinToString(" · "),
+                        color = MistFaint,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Box {
+                AuroraIconButton(Icons.Outlined.MoreVert, "Menu", { menuOpen = true })
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    modifier = Modifier.background(Obsidian3),
+                ) {
+                    MenuAction(Icons.Outlined.Article, "Inspector") {
+                        menuOpen = false
+                        vm.openInspector(0)
+                    }
+                    MenuAction(Icons.Outlined.Edit, "Ganti nama") {
+                        menuOpen = false
+                        renameValue = active.title ?: ""
+                        renameOpen = true
+                    }
+                    MenuAction(
+                        Icons.Outlined.Share,
+                        if (active.isPublic == true) "Jadikan privat" else "Bagikan",
+                    ) {
+                        menuOpen = false
+                        vm.toggleShare()
+                    }
+                    MenuAction(Icons.Outlined.Download, "Unduh trajectory") {
+                        menuOpen = false
+                        vm.downloadTrajectory()
+                    }
+                    MenuAction(
+                        if (state.sandbox == "PAUSED") Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                        if (state.sandbox == "PAUSED") "Bangunkan sandbox" else "Pause sandbox",
+                    ) {
+                        menuOpen = false
+                        vm.sandboxAction(if (state.sandbox == "PAUSED") "resume" else "pause")
+                    }
+                    MenuAction(
+                        if (state.execution == "paused") Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                        if (state.execution == "paused") "Lanjutkan percakapan" else "Pause percakapan",
+                    ) {
+                        menuOpen = false
+                        vm.conversationAction(if (state.execution == "paused") "run" else "pause")
+                    }
+                    HorizontalDivider(color = Hairline)
+                    MenuAction(Icons.Outlined.Delete, "Hapus percakapan", danger = true) {
+                        menuOpen = false
+                        deleteOpen = true
+                    }
+                }
+            }
+        }
+
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Pill(humanStatus(state.sandbox), statusColor(state.sandbox), dot = true)
+            Spacer(Modifier.width(5.dp))
+            Pill(humanStatus(state.execution), statusColor(state.execution))
+            if (state.steps > 0) {
+                Spacer(Modifier.width(5.dp))
+                Pill("${state.steps} langkah", AuroraViolet)
+            }
+            if ((active.metrics?.accumulatedCost ?: 0.0) > 0.0) {
+                Spacer(Modifier.width(5.dp))
+                Pill(formatCost(active.metrics?.accumulatedCost), MistFaint)
+            }
+            if (state.live) {
+                Spacer(Modifier.width(5.dp))
+                Pill("live", AuroraTeal, dot = true)
+            }
+            Spacer(Modifier.width(8.dp))
+            SmallAction(Icons.Outlined.Article, "Inspector") { vm.openInspector(0) }
+            SmallAction(
+                if (state.sandbox == "PAUSED") Icons.Outlined.PlayArrow else Icons.Outlined.Pause,
+                if (state.sandbox == "PAUSED") "Bangunkan sandbox" else "Pause sandbox",
+            ) { vm.sandboxAction(if (state.sandbox == "PAUSED") "resume" else "pause") }
+            SmallAction(Icons.Outlined.Share, "Bagikan") { vm.toggleShare() }
+        }
+
+        if (state.sandbox == "PAUSED") {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(AuroraAmber.copy(alpha = 0.07f))
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.PauseCircle, contentDescription = null, tint = AuroraAmber, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("Sandbox dijeda — percakapan tidur.", color = AuroraAmber, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { vm.sandboxAction("resume") }) {
+                    Text("Bangunkan", color = AuroraAmber, fontSize = 11.sp)
+                }
+            }
+        } else if (state.sandbox == "STARTING") {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(AuroraViolet.copy(alpha = 0.06f))
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(Modifier.size(13.dp), color = AuroraViolet, strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+                Text("Sandbox sedang menyala…", color = AuroraViolet, fontSize = 11.sp)
+            }
+        }
+
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                state.timelineLoading && state.timeline.isEmpty() -> {
+                    Column(
+                        Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        ThinkingOrb(56.dp)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Memuat event…", color = MistFaint, fontSize = 12.sp)
+                    }
+                }
+                state.timeline.isEmpty() -> {
+                    Column(
+                        Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        EmptyState(
+                            icon = Icons.Outlined.Forum,
+                            title = "Menunggu event pertama",
+                            description = "Kirim pesan di bawah. Pikiran dan tool call agent akan muncul di sini.",
+                        )
+                    }
+                }
+                else -> {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (state.hasOlder) {
+                            item {
+                                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    TextButton(onClick = vm::loadOlder) {
+                                        Text("Muat event lebih awal", color = AuroraTeal, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+                        items(state.timeline, key = { it.id }) { item ->
+                            TimelineRow(item)
+                        }
+                        item { Spacer(Modifier.height(4.dp)) }
+                    }
+                }
+            }
+        }
+
+        ComposerBar(state, onSend = vm::send, onStop = vm::stop)
+    }
+
+    if (renameOpen) {
+        AlertDialog(
+            onDismissRequest = { renameOpen = false },
+            containerColor = Obsidian2,
+            titleContentColor = Mist,
+            textContentColor = MistDim,
+            title = { Text("Ganti nama", fontFamily = DisplayFamily, fontSize = 24.sp) },
+            text = {
+                OutlinedTextField(
+                    value = renameValue,
+                    onValueChange = { renameValue = it },
+                    singleLine = true,
+                    colors = fieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.rename(renameValue)
+                        renameOpen = false
+                    },
+                ) { Text("Simpan", color = AuroraTeal) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renameOpen = false }) { Text("Batal", color = MistDim) }
+            },
+        )
+    }
+
+    if (deleteOpen) {
+        AlertDialog(
+            onDismissRequest = { deleteOpen = false },
+            containerColor = Obsidian2,
+            titleContentColor = Mist,
+            textContentColor = MistDim,
+            title = { Text("Hapus percakapan?", fontFamily = DisplayFamily, fontSize = 24.sp) },
+            text = { Text("Percakapan dan sandbox-nya akan dihapus dari OpenHands. Tindakan ini tidak bisa dibatalkan.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        deleteOpen = false
+                        vm.deleteActive()
+                    },
+                ) { Text("Hapus", color = AuroraRose) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteOpen = false }) { Text("Batal", color = MistDim) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun MenuAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    danger: Boolean = false,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(label, color = if (danger) AuroraRose else MistDim, fontSize = 13.sp) },
+        leadingIcon = {
+            Icon(icon, contentDescription = null, tint = if (danger) AuroraRose else MistFaint, modifier = Modifier.size(17.dp))
+        },
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun SmallAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(30.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = label, tint = MistFaint, modifier = Modifier.size(16.dp))
+    }
+}
+
+@Composable
+private fun TimelineRow(item: TimelineItem) {
+    val nodeColor = when (item) {
+        is MessageItem -> if (item.role == Role.USER) AuroraTeal else AuroraViolet
+        is ActionItem -> when (item.status) {
+            ActionStatus.PENDING -> AuroraViolet
+            ActionStatus.DONE -> AuroraGreen
+            ActionStatus.ERROR -> AuroraRose
+        }
+        is StatusItem -> MistFaint
+        is ErrorItem -> AuroraRose
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val x = 8.dp.toPx()
+                drawLine(Hairline, Offset(x, -5.dp.toPx()), Offset(x, size.height + 5.dp.toPx()), strokeWidth = 1.5f)
+                drawCircle(nodeColor, radius = 4.dp.toPx(), center = Offset(x, 18.dp.toPx()))
+            },
+    ) {
+        Spacer(Modifier.width(22.dp))
+        Box(Modifier.weight(1f)) {
+            when (item) {
+                is MessageItem -> MessageView(item)
+                is ActionItem -> ActionCardView(item)
+                is StatusItem -> Text(
+                    humanStatus(item.status).uppercase(),
+                    color = MistFaint,
+                    fontSize = 9.sp,
+                    letterSpacing = 1.2.sp,
+                    modifier = Modifier.padding(vertical = 2.dp),
+                )
+                is ErrorItem -> ErrorView(item)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageView(item: MessageItem) {
+    val user = item.role == Role.USER
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = if (user) Alignment.End else Alignment.Start,
+    ) {
+        Text(
+            if (user) "ANDA" else "AGENT",
+            color = if (user) MistFaint else AuroraTeal.copy(alpha = 0.75f),
+            fontSize = 8.5.sp,
+            letterSpacing = 1.6.sp,
+            modifier = Modifier.padding(bottom = 3.dp, start = 2.dp, end = 2.dp),
+        )
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = if (user) Arrangement.End else Arrangement.Start,
+            verticalAlignment = Alignment.Top,
+        ) {
+            if (!user) {
+                Box(
+                    Modifier
+                        .padding(top = 3.dp, end = 8.dp)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(AuroraTeal, AuroraViolet))),
+                )
+            }
+            Box(
+                Modifier
+                    .widthIn(max = 320.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (user) AuroraTeal.copy(alpha = 0.08f) else Glass)
+                    .border(1.dp, if (user) AuroraTeal.copy(alpha = 0.22f) else Hairline, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 13.dp, vertical = 10.dp),
+            ) {
+                MarkdownText(item.text, color = if (user) Mist else MistDim)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorView(item: ErrorItem) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(AuroraRose.copy(alpha = 0.07f))
+            .border(1.dp, AuroraRose.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+            .padding(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = AuroraRose, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(item.title, color = AuroraRose, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(item.detail, color = MistDim, fontSize = 11.5.sp, lineHeight = 17.sp)
+    }
+}
+
+@Composable
+private fun ActionCardView(item: ActionItem) {
+    var expanded by rememberSaveable(item.id) {
+        mutableStateOf(item.status == ActionStatus.PENDING || item.isError)
+    }
+    val risk = item.risk
+    val riskColor = when (risk?.uppercase()) {
+        "HIGH" -> AuroraRose
+        "MEDIUM" -> AuroraAmber
+        "LOW" -> AuroraGreen
+        else -> MistFaint
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Glass)
+            .border(1.dp, if (item.isError) AuroraRose.copy(alpha = 0.35f) else Hairline, RoundedCornerShape(12.dp)),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(actionIcon(item.actionKind), contentDescription = null, tint = AuroraTeal.copy(alpha = 0.85f), modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(7.dp))
+            Text(item.title, color = Mist, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (risk != null) {
+                Pill(risk, riskColor)
+                Spacer(Modifier.width(5.dp))
+            }
+            when (item.status) {
+                ActionStatus.PENDING -> CircularProgressIndicator(Modifier.size(13.dp), color = AuroraViolet, strokeWidth = 2.dp)
+                ActionStatus.ERROR -> Icon(Icons.Outlined.ErrorOutline, contentDescription = "error", tint = AuroraRose, modifier = Modifier.size(15.dp))
+                ActionStatus.DONE -> Icon(Icons.Outlined.Check, contentDescription = "selesai", tint = AuroraGreen, modifier = Modifier.size(15.dp))
+            }
+            Spacer(Modifier.width(3.dp))
+            Icon(
+                if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                contentDescription = if (expanded) "Tutup" else "Buka",
+                tint = MistFaint,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+
+        if (expanded) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .border(0.dp, Color.Transparent)
+                    .padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                if (!item.thought.isNullOrBlank() && !item.actionKind.startsWith("Think")) {
+                    Text(item.thought, color = MistFaint, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
+                }
+                ActionBody(item)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionBody(item: ActionItem) {
+    val obsText = item.observationText
+    when {
+        item.actionKind.startsWith("Terminal") -> {
+            val command = item.action.str("command")
+            if (!command.isNullOrBlank()) {
+                Text(
+                    "❯ $command",
+                    color = AuroraTeal,
+                    fontFamily = MonoFamily,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Obsidian2)
+                        .border(1.dp, Hairline, RoundedCornerShape(8.dp))
+                        .padding(8.dp),
+                )
+            }
+            if (!obsText.isNullOrBlank()) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 280.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Obsidian2.copy(alpha = 0.75f))
+                        .border(1.dp, Hairline, RoundedCornerShape(8.dp))
+                        .verticalScroll(rememberScrollState())
+                        .padding(8.dp),
+                ) {
+                    AnsiText(obsText)
+                }
+            }
+        }
+
+        item.actionKind.startsWith("FileEditor") -> {
+            val path = item.action.str("path")
+            if (!path.isNullOrBlank()) {
+                Text(path, color = AuroraViolet, fontFamily = MonoFamily, fontSize = 10.5.sp)
+            }
+            val oldText = item.observation.str("old_content") ?: item.action.str("old_str") ?: ""
+            val newText = item.observation.str("new_content") ?: item.action.str("file_text") ?: item.action.str("new_str") ?: ""
+            if (oldText.isNotBlank() || newText.isNotBlank()) {
+                DiffView(oldText, newText)
+            } else if (!obsText.isNullOrBlank()) {
+                CodeSurface(obsText)
+            }
+        }
+
+        item.actionKind.startsWith("TaskTracker") -> {
+            TaskList(item)
+        }
+
+        item.actionKind.startsWith("Think") -> {
+            Text(
+                item.action.str("thought") ?: item.thought ?: "Berpikir…",
+                color = MistDim,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+            )
+        }
+
+        item.actionKind.startsWith("Finish") -> {
+            Text(
+                item.action.str("message") ?: obsText ?: "Selesai.",
+                color = Mist,
+                fontSize = 12.5.sp,
+                lineHeight = 19.sp,
+            )
+        }
+
+        !obsText.isNullOrBlank() -> {
+            if (item.actionKind.startsWith("Browser")) {
+                Text(obsText, color = MistDim, fontSize = 11.5.sp, lineHeight = 17.sp)
+            } else {
+                CodeSurface(obsText)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TaskList(item: ActionItem) {
+    val tasks = (item.observation?.get("task_list") ?: item.action?.get("task_list")) as? JsonArray
+    if (tasks.isNullOrEmpty()) {
+        Text("Tidak ada tugas.", color = MistFaint, fontSize = 11.sp)
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        tasks.forEach { element ->
+            val obj = element as? JsonObject ?: return@forEach
+            val status = (obj["status"] as? JsonPrimitive)?.contentOrNull?.lowercase() ?: "todo"
+            val done = status.contains("done") || status.contains("complete")
+            val active = status.contains("progress") || status.contains("doing")
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(
+                    when {
+                        done -> Icons.Outlined.CheckCircle
+                        active -> Icons.Outlined.Pending
+                        else -> Icons.Outlined.RadioButtonUnchecked
+                    },
+                    contentDescription = null,
+                    tint = when {
+                        done -> AuroraGreen
+                        active -> AuroraAmber
+                        else -> MistFaint
+                    },
+                    modifier = Modifier.size(14.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Column {
+                    Text(
+                        (obj["title"] as? JsonPrimitive)?.contentOrNull ?: "Tugas",
+                        color = if (done) MistFaint else MistDim,
+                        fontSize = 11.5.sp,
+                    )
+                    (obj["notes"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, color = MistFaint, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ComposerBar(state: UiState, onSend: (String) -> Unit, onStop: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val disabledReason = when (state.sandbox) {
+        "STARTING" -> "Sandbox sedang menyala…"
+        "PAUSED" -> "Sandbox dijeda. Bangunkan dari bilah atas."
+        "MISSING", "ERROR" -> "Sandbox tidak tersedia."
+        else -> null
+    }
+    val running = state.execution == "running"
+    val sending = state.busy == "send"
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .imePadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                modifier = Modifier.weight(1f),
+                enabled = disabledReason == null,
+                maxLines = 5,
+                placeholder = {
+                    Text(disabledReason ?: "Message the agent…", color = MistFaint, fontSize = 13.sp)
+                },
+                colors = fieldColors(),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(
+                    onSend = {
+                        if (text.isNotBlank() && disabledReason == null) {
+                            onSend(text)
+                            text = ""
+                        }
+                    },
+                ),
+            )
+            Spacer(Modifier.width(8.dp))
+            if (running) {
+                Box(
+                    Modifier
+                        .size(50.dp)
+                        .clip(CircleShape)
+                        .background(AuroraRose.copy(alpha = 0.14f))
+                        .border(1.dp, AuroraRose.copy(alpha = 0.4f), CircleShape)
+                        .clickable(onClick = onStop),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Outlined.Stop, contentDescription = "Stop", tint = AuroraRose, modifier = Modifier.size(20.dp))
+                }
+            } else {
+                Box(
+                    Modifier
+                        .size(50.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (text.isNotBlank() && disabledReason == null) {
+                                Brush.linearGradient(listOf(AuroraTeal, AuroraViolet))
+                            } else {
+                                Brush.linearGradient(listOf(GlassStrong, GlassStrong))
+                            },
+                        )
+                        .clickable(enabled = text.isNotBlank() && disabledReason == null) {
+                            onSend(text)
+                            text = ""
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (sending) {
+                        CircularProgressIndicator(Modifier.size(17.dp), color = Obsidian, strokeWidth = 2.dp)
+                    } else {
+                        Icon(
+                            Icons.Outlined.ArrowUpward,
+                            contentDescription = "Kirim",
+                            tint = if (text.isNotBlank() && disabledReason == null) Obsidian else MistFaint,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Text(
+            disabledReason ?: "Enter untuk kirim · pesan optimistis, rollback bila gagal",
+            color = MistFaint,
+            fontSize = 9.5.sp,
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+        )
+    }
+}
+
+private fun JsonObject?.str(key: String): String? = (this?.get(key) as? JsonPrimitive)?.contentOrNull
+
+private fun actionIcon(kind: String) = when {
+    kind.startsWith("Terminal") -> Icons.Outlined.Terminal
+    kind.startsWith("FileEditor") -> Icons.Outlined.Edit
+    kind.startsWith("TaskTracker") -> Icons.Outlined.TaskAlt
+    kind.startsWith("Think") -> Icons.Outlined.Psychology
+    kind.startsWith("Finish") -> Icons.Outlined.Flag
+    kind.startsWith("Browser") -> Icons.Outlined.Public
+    else -> Icons.Outlined.Build
+}

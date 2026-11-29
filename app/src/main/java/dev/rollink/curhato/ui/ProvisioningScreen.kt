@@ -1,0 +1,139 @@
+package dev.rollink.curhato.ui
+
+import android.os.SystemClock
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.rollink.curhato.UiState
+import dev.rollink.curhato.data.humanStatus
+import kotlinx.coroutines.delay
+
+private val STAGES = listOf(
+    "WORKING" to "Antrean",
+    "WAITING_FOR_SANDBOX" to "Meminta sandbox",
+    "PREPARING_REPOSITORY" to "Menyiapkan repository",
+    "RUNNING_SETUP_SCRIPT" to "Menjalankan setup",
+    "SETTING_UP_GIT_HOOKS" to "Memasang git hooks",
+    "SETTING_UP_SKILLS" to "Memuat skills",
+    "STARTING_CONVERSATION" to "Menyalakan agent",
+    "READY" to "Siap",
+)
+
+@Composable
+fun ProvisioningScreen(
+    state: UiState,
+    onCancel: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    var elapsed by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(state.startedAt) {
+        while (true) {
+            elapsed = ((SystemClock.elapsedRealtime() - state.startedAt) / 1000).coerceAtLeast(0)
+            delay(1000)
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 22.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(24.dp))
+        ThinkingOrb(76.dp)
+        Spacer(Modifier.height(18.dp))
+        Text(
+            if (state.startTaskError != null) "Provisioning gagal" else "Menyiapkan sandbox",
+            fontFamily = DisplayFamily,
+            fontSize = 32.sp,
+            color = Mist,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            if (state.startTaskError != null) {
+                state.startTaskError
+            } else {
+                "Tahap nyata dari OpenHands Cloud. Biasanya 30–90 detik."
+            },
+            color = MistDim,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "${state.startTask?.status ?: "menghubungkan"} · ${elapsed}s",
+            color = MistFaint,
+            fontFamily = MonoFamily,
+            fontSize = 10.5.sp,
+        )
+        Spacer(Modifier.height(22.dp))
+
+        val currentIndex = STAGES.indexOfFirst { it.first == state.startTask?.status }
+        GlassCard(Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
+            STAGES.forEachIndexed { index, (key, label) ->
+                val done = currentIndex >= 0 && index < currentIndex
+                val active = currentIndex == index && state.startTaskError == null
+                val failed = state.startTaskError != null && currentIndex == index
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    when {
+                        done -> Icon(Icons.Outlined.Check, contentDescription = null, tint = AuroraTeal, modifier = Modifier.size(18.dp))
+                        active -> CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            color = AuroraViolet,
+                            strokeWidth = 2.dp,
+                        )
+                        failed -> Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = AuroraRose, modifier = Modifier.size(18.dp))
+                        else -> Icon(Icons.Outlined.RadioButtonUnchecked, contentDescription = null, tint = MistFaint, modifier = Modifier.size(16.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        label,
+                        color = if (done || active || failed) Mist else MistFaint,
+                        fontSize = 13.sp,
+                        fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    if (done) Text("ok", color = AuroraTeal, fontSize = 9.sp)
+                    if (active) Text(humanStatus(key), color = AuroraViolet, fontSize = 9.sp)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(22.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onCancel) { Text("Kembali", color = MistDim) }
+            if (state.startTaskError != null) {
+                GradientButton(
+                    text = "Coba lagi",
+                    onClick = onRetry,
+                    loading = state.busy == "launch",
+                    modifier = Modifier.width(140.dp),
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            "Sandbox ini nyata dan metered. Anda bisa pause atau hapus nanti.",
+            color = MistFaint,
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center,
+        )
+    }
+}

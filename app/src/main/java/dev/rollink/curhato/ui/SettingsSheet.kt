@@ -1,0 +1,144 @@
+package dev.rollink.curhato.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.rollink.curhato.BuildConfig
+import dev.rollink.curhato.CurhatoViewModel
+import dev.rollink.curhato.UiState
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
+    val context = LocalContext.current
+    var baseUrl by remember(state.baseUrl) { mutableStateOf(state.baseUrl) }
+    var confirmLogout by remember { mutableStateOf(false) }
+
+    ModalBottomSheet(
+        onDismissRequest = vm::closeSettings,
+        containerColor = Obsidian2,
+        contentColor = Mist,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = HairlineStrong) },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp)
+                .padding(bottom = 24.dp),
+        ) {
+            SectionLabel("Pengaturan")
+            Spacer(Modifier.height(4.dp))
+            Text("Preferensi", fontFamily = DisplayFamily, fontSize = 28.sp, color = Mist)
+            Spacer(Modifier.height(14.dp))
+
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionLabel("Sesi")
+                Spacer(Modifier.height(6.dp))
+                Text(state.email ?: "Token tersimpan", color = Mist, fontSize = 13.sp)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    if (state.token != null) "Token tersegel di Android Keystore" else "Belum masuk",
+                    color = MistFaint,
+                    fontSize = 10.5.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://app.all-hands.dev/settings/api-keys")),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Outlined.OpenInNew, contentDescription = null, tint = AuroraTeal, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Kelola token di OpenHands", color = AuroraTeal, fontSize = 12.sp)
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionLabel("Base URL")
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = baseUrl,
+                    onValueChange = { baseUrl = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    colors = fieldColors(),
+                    placeholder = { Text("https://app.all-hands.dev") },
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Hanya HTTPS yang disarankan.", color = MistFaint, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.saveBaseUrl(baseUrl) }) {
+                        Text("Simpan", color = AuroraTeal, fontSize = 12.sp)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionLabel("Tentang")
+                Spacer(Modifier.height(6.dp))
+                Text("Curhato ${BuildConfig.VERSION_NAME}", color = Mist, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("Aurora Observatory · native Android", color = MistFaint, fontSize = 10.5.sp)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Semua data berasal dari OpenHands Cloud. Tidak ada mock atau seed data. Token tidak pernah dikirim ke server perantara.",
+                    color = MistFaint,
+                    fontSize = 10.5.sp,
+                    lineHeight = 15.sp,
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+            OutlinedButton(
+                onClick = { confirmLogout = true },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = AuroraRose),
+            ) {
+                Icon(Icons.Outlined.Logout, contentDescription = null, tint = AuroraRose, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Keluar", color = AuroraRose, fontSize = 12.sp)
+            }
+        }
+    }
+
+    if (confirmLogout) {
+        AlertDialog(
+            onDismissRequest = { confirmLogout = false },
+            containerColor = Obsidian2,
+            titleContentColor = Mist,
+            textContentColor = MistDim,
+            title = { Text("Keluar?", fontFamily = DisplayFamily, fontSize = 24.sp) },
+            text = { Text("Token akan dihapus dari perangkat. Percakapan di OpenHands tidak terhapus.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmLogout = false
+                        vm.logout()
+                    },
+                ) { Text("Keluar", color = AuroraRose) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmLogout = false }) { Text("Batal", color = MistDim) }
+            },
+        )
+    }
+}

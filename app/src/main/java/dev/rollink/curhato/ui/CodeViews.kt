@@ -1,0 +1,285 @@
+package dev.rollink.curhato.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.rollink.curhato.data.DiffKind
+import dev.rollink.curhato.data.ansiSpans
+import dev.rollink.curhato.data.diffLines
+
+sealed interface MarkdownBlock {
+    data class TextBlock(val text: String) : MarkdownBlock
+    data class CodeBlock(val lang: String?, val code: String) : MarkdownBlock
+}
+
+fun parseMarkdown(text: String): List<MarkdownBlock> {
+    val blocks = mutableListOf<MarkdownBlock>()
+    val buffer = StringBuilder()
+    var inCode = false
+    var lang: String? = null
+    val code = StringBuilder()
+
+    fun flushText() {
+        val value = buffer.toString().trim()
+        if (value.isNotEmpty()) blocks += MarkdownBlock.TextBlock(value)
+        buffer.clear()
+    }
+
+    for (line in text.lines()) {
+        if (line.trimStart().startsWith("```")) {
+            if (inCode) {
+                blocks += MarkdownBlock.CodeBlock(lang, code.toString().trimEnd())
+                code.clear()
+                lang = null
+                inCode = false
+            } else {
+                flushText()
+                lang = line.trim().removePrefix("```").trim().ifBlank { null }
+                inCode = true
+            }
+        } else if (inCode) {
+            code.appendLine(line)
+        } else {
+            buffer.appendLine(line)
+        }
+    }
+    if (inCode) {
+        blocks += MarkdownBlock.CodeBlock(lang, code.toString().trimEnd())
+    } else {
+        flushText()
+    }
+    return blocks
+}
+
+private fun inlineMarkdown(text: String, baseColor: Color): AnnotatedString = buildAnnotatedString {
+    var i = 0
+    while (i < text.length) {
+        when {
+            text.startsWith("**", i) -> {
+                val end = text.indexOf("**", i + 2)
+                if (end > i) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Mist)) {
+                        append(text.substring(i + 2, end))
+                    }
+                    i = end + 2
+                } else {
+                    append(text[i]); i++
+                }
+            }
+            text[i] == '`' -> {
+                val end = text.indexOf('`', i + 1)
+                if (end > i) {
+                    withStyle(
+                        SpanStyle(
+                            fontFamily = MonoFamily,
+                            color = AuroraTeal,
+                            background = GlassStrong,
+                        ),
+                    ) {
+                        append(text.substring(i + 1, end))
+                    }
+                    i = end + 1
+                } else {
+                    append(text[i]); i++
+                }
+            }
+            else -> {
+                append(text[i]); i++
+            }
+        }
+    }
+}
+
+@Composable
+fun MarkdownText(text: String, color: Color = MistDim, modifier: Modifier = Modifier) {
+    val blocks = remember(text) { parseMarkdown(text) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (block in blocks) {
+            when (block) {
+                is MarkdownBlock.TextBlock -> Text(
+                    inlineMarkdown(block.text, color),
+                    color = color,
+                    fontSize = 13.5.sp,
+                    lineHeight = 20.sp,
+                )
+                is MarkdownBlock.CodeBlock -> CodeSurface(block.code, block.lang)
+            }
+        }
+    }
+}
+
+@Composable
+fun CodeSurface(code: String, lang: String? = null, modifier: Modifier = Modifier) {
+    val clipboard = LocalClipboardManager.current
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(Obsidian2)
+            .border(1.dp, Hairline, RoundedCornerShape(10.dp)),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                (lang ?: "text").uppercase(),
+                color = MistFaint,
+                fontSize = 9.sp,
+                letterSpacing = 1.2.sp,
+                modifier = Modifier.weight(1f),
+            )
+            AuroraIconButton(
+                icon = Icons.Outlined.ContentCopy,
+                label = "Salin kode",
+                onClick = { clipboard.setText(AnnotatedString(code)) },
+                modifier = Modifier.size(30.dp),
+            )
+        }
+        HorizontalDivider(color = Hairline)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 300.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(10.dp),
+        ) {
+            Text(
+                code,
+                fontFamily = MonoFamily,
+                fontSize = 11.5.sp,
+                lineHeight = 17.sp,
+                color = MistDim,
+                softWrap = true,
+            )
+        }
+    }
+}
+
+@Composable
+fun AnsiText(text: String, modifier: Modifier = Modifier) {
+    val annotated = remember(text) {
+        buildAnnotatedString {
+            for (span in ansiSpans(text)) {
+                withStyle(
+                    SpanStyle(
+                        color = span.color?.let { Color(it) } ?: MistDim,
+                        fontWeight = if (span.bold) FontWeight.SemiBold else FontWeight.Normal,
+                    ),
+                ) {
+                    append(span.text)
+                }
+            }
+        }
+    }
+    SelectionContainer {
+        Text(
+            annotated,
+            modifier = modifier,
+            fontFamily = MonoFamily,
+            fontSize = 11.5.sp,
+            lineHeight = 17.sp,
+        )
+    }
+}
+
+@Composable
+fun DiffView(oldText: String, newText: String, modifier: Modifier = Modifier) {
+    val lines = remember(oldText, newText) { diffLines(oldText, newText) }
+    val shown = lines.take(500)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .border(1.dp, Hairline, RoundedCornerShape(10.dp))
+            .background(Obsidian2)
+            .heightIn(max = 320.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 6.dp),
+    ) {
+        for (line in shown) {
+            val color = when (line.kind) {
+                DiffKind.ADDED -> AuroraGreen
+                DiffKind.REMOVED -> AuroraRose
+                DiffKind.SAME -> MistFaint
+            }
+            val bg = when (line.kind) {
+                DiffKind.ADDED -> AuroraGreen.copy(alpha = 0.07f)
+                DiffKind.REMOVED -> AuroraRose.copy(alpha = 0.07f)
+                DiffKind.SAME -> Color.Transparent
+            }
+            Row(Modifier.fillMaxWidth().background(bg).padding(horizontal = 10.dp, vertical = 1.dp)) {
+                Text(
+                    when (line.kind) {
+                        DiffKind.ADDED -> "+"
+                        DiffKind.REMOVED -> "−"
+                        DiffKind.SAME -> " "
+                    },
+                    color = color.copy(alpha = 0.7f),
+                    fontFamily = MonoFamily,
+                    fontSize = 11.sp,
+                    modifier = Modifier.width(14.dp),
+                )
+                Text(
+                    line.text.ifEmpty { " " },
+                    color = color,
+                    fontFamily = MonoFamily,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                )
+            }
+        }
+        if (lines.size > shown.size) {
+            Text(
+                "… ${lines.size - shown.size} baris lagi",
+                color = MistFaint,
+                fontSize = 10.sp,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun FileCodeView(content: String, modifier: Modifier = Modifier) {
+    val lines = remember(content) { content.lines() }
+    val capped = lines.take(5000)
+    val numbered = remember(capped) {
+        capped.mapIndexed { index, line -> "%4d  %s".format(index + 1, line) }.joinToString("\n")
+    }
+    SelectionContainer {
+        Text(
+            numbered,
+            modifier = modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState())
+                .padding(10.dp),
+            fontFamily = MonoFamily,
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+            color = MistDim,
+        )
+    }
+}

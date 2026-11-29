@@ -1,0 +1,43 @@
+# AGENTS.md — Curhato Android
+
+## Build & test
+
+```bash
+export JAVA_HOME=/workspace/toolchain/jdk21
+export ANDROID_HOME=/workspace/toolchain/android-sdk
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
+```
+
+`keystore.properties` + `keystore/` are gitignored and required for a signed release. Back them up; never rotate the key for updates.
+
+## Architecture rules
+
+- `data/` is pure Kotlin except `SecurePrefs` (Android Keystore). Keep it testable on the JVM.
+- All network calls go through `OpenHandsApi`; never call OpenHands from Composables.
+- `Timeline.kt` is the single source of event normalization. Add new event kinds there, not in UI.
+- `CurhatoViewModel` owns polling and runtime actions. Polling merges by `tool_call_id`; preserve dedupe.
+- UI never sees `session_api_key` or the raw token. Show only public conversation fields.
+- Use `assertSafePath` before any file read.
+- No mocks in production paths. Unit tests may use fixtures, but the app must talk to real OpenHands.
+
+## UI conventions
+
+- Colors/type: `ui/Theme.kt`. Do not hardcode new palette values outside it.
+- Reuse `GlassCard`, `GradientButton`, `Pill`, `StatusDot`, `SectionLabel`, `ThinkingOrb`.
+- Dark only, edge-to-edge, status bars handled per screen. Keep 48dp touch targets.
+- Indonesian copy for user-facing strings.
+
+## Security
+
+- Token: AES-GCM + Android Keystore, `allowBackup=false`, no logging.
+- HTTPS only (`usesCleartextTraffic=false`).
+- Never put `OPENHANDS_API_KEY` or a Vercel token in source, Gradle files, or committed env files.
+- Release signing credentials live only in gitignored `keystore.properties`.
+
+## Known limits (0.1.0)
+
+Polling 2s (no WebSocket), no background notifications, no image attachments, no syntax highlighting.
