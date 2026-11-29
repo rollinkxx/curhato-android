@@ -11,6 +11,7 @@ import dev.rollink.curhato.data.ImageAttach
 import java.io.File
 import java.io.FileOutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +29,7 @@ class ImageAttachInstrumentedTest {
         assertEquals(64, bitmap.width)
         assertEquals(64, bitmap.height)
         bitmap.recycle()
+        assertNotNull(ImageAttach.previewDataUri(dataUri))
     }
 
     @Test

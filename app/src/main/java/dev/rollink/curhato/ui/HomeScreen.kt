@@ -114,7 +114,7 @@ fun HomeScreen(
                     ) {
                         ThinkingOrb(64.dp, active = state.conversationsLoading)
                         Spacer(Modifier.height(14.dp))
-                        Text("Menyinkronkan percakapan…", color = MistFaint, fontSize = 12.sp)
+                        Text("Menyinkronkan percakapan…", color = MistFaint, fontSize = 12.5.sp)
                     }
                 }
                 state.conversations.isEmpty() -> {
@@ -194,14 +194,14 @@ fun ConversationListPane(
             onValueChange = onSearch,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             singleLine = true,
-            placeholder = { Text("Cari percakapan…", color = MistFaint, fontSize = 12.sp) },
+            placeholder = { Text("Cari percakapan…", color = MistFaint, fontSize = 12.5.sp) },
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = MistFaint, modifier = Modifier.size(16.dp)) },
             colors = fieldColors(),
         )
         HorizontalDivider(color = Hairline, modifier = Modifier.padding(vertical = 4.dp))
         if (state.conversations.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(if (state.conversationsLoading) "Menyinkronkan…" else "Belum ada percakapan", color = MistFaint, fontSize = 12.sp)
+                Text(if (state.conversationsLoading) "Menyinkronkan…" else "Belum ada percakapan", color = MistFaint, fontSize = 12.5.sp)
             }
         } else {
             LazyColumn(
@@ -252,7 +252,7 @@ private fun ConversationRow(conversation: Conversation, mode: String?, onClick: 
                     ).joinToString(" · ").ifBlank { humanStatus(status) },
                     color = MistFaint,
                     fontFamily = MonoFamily,
-                    fontSize = 10.sp,
+                    fontSize = 11.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -273,7 +273,7 @@ private fun ConversationRow(conversation: Conversation, mode: String?, onClick: 
                         Pill(formatCost(conversation.metrics?.accumulatedCost), MistFaint)
                     }
                     Spacer(Modifier.weight(1f))
-                    Text(relativeTime(conversation.updatedAt), color = MistFaint, fontSize = 10.sp)
+                    Text(relativeTime(conversation.updatedAt), color = MistFaint, fontSize = 11.5.sp)
                 }
             }
             Spacer(Modifier.width(6.dp))
@@ -354,7 +354,7 @@ fun LaunchSheet(
             Text(
                 "Plan bersifat read-only untuk source. Mode dipilih saat percakapan dibuat dan tidak bisa diubah di tengah percakapan.",
                 color = MistFaint,
-                fontSize = 9.5.sp,
+                fontSize = 11.5.sp,
                 lineHeight = 14.sp,
             )
 
@@ -419,7 +419,7 @@ fun LaunchSheet(
                             form.model.ifBlank { "Server default" },
                             color = if (form.model.isBlank()) MistFaint else Mist,
                             fontFamily = MonoFamily,
-                            fontSize = 12.sp,
+                            fontSize = 12.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -447,8 +447,8 @@ fun LaunchSheet(
                         DropdownMenuItem(
                             text = {
                                 Column {
-                                    Text(model.id, color = Mist, fontFamily = MonoFamily, fontSize = 12.sp)
-                                    if (model.free) Text("gratis", color = AuroraGreen, fontSize = 9.sp)
+                                    Text(model.id, color = Mist, fontFamily = MonoFamily, fontSize = 12.5.sp)
+                                    if (model.free) Text("gratis", color = AuroraGreen, fontSize = 11.sp)
                                 }
                             },
                             onClick = {
@@ -462,7 +462,7 @@ fun LaunchSheet(
 
             if (state.error != null) {
                 Spacer(Modifier.height(10.dp))
-                Text(state.error, color = AuroraRose, fontSize = 12.sp, lineHeight = 17.sp)
+                Text(state.error, color = AuroraRose, fontSize = 12.5.sp, lineHeight = 17.sp)
             }
 
             Spacer(Modifier.height(20.dp))
@@ -478,7 +478,7 @@ fun LaunchSheet(
             Text(
                 "Sandbox nyata dan berbayar. Hentikan atau hapus percakapan yang tidak dipakai.",
                 color = MistFaint,
-                fontSize = 10.sp,
+                fontSize = 11.5.sp,
                 lineHeight = 15.sp,
             )
         }
@@ -510,7 +510,7 @@ private fun ModeOption(
                 Text(
                     title,
                     color = if (selected) Mist else MistDim,
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.weight(1f),
                 )
@@ -519,7 +519,7 @@ private fun ModeOption(
                 }
             }
             Spacer(Modifier.height(2.dp))
-            Text(subtitle, color = MistFaint, fontSize = 9.5.sp, lineHeight = 13.sp)
+            Text(subtitle, color = MistFaint, fontSize = 11.5.sp, lineHeight = 13.sp)
         }
     }
 }
@@ -537,8 +537,8 @@ private fun RepoSuggestions(repos: List<Repository>, onPick: (Repository) -> Uni
             ) {
                 Icon(Icons.Outlined.Folder, contentDescription = null, tint = AuroraTeal.copy(alpha = 0.7f), modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(repo.fullName, color = Mist, fontFamily = MonoFamily, fontSize = 11.5.sp, modifier = Modifier.weight(1f))
-                if (repo.mainBranch != null) Text(repo.mainBranch, color = MistFaint, fontSize = 9.5.sp)
+                Text(repo.fullName, color = Mist, fontFamily = MonoFamily, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                if (repo.mainBranch != null) Text(repo.mainBranch, color = MistFaint, fontSize = 11.5.sp)
             }
         }
     }
@@ -557,8 +557,8 @@ private fun BranchSuggestions(branches: List<Branch>, onPick: (Branch) -> Unit) 
             ) {
                 Icon(Icons.Outlined.AccountTree, contentDescription = null, tint = AuroraViolet.copy(alpha = 0.7f), modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(branch.name, color = Mist, fontFamily = MonoFamily, fontSize = 11.5.sp, modifier = Modifier.weight(1f))
-                if (branch.protected) Text("protected", color = AuroraAmber, fontSize = 9.sp)
+                Text(branch.name, color = Mist, fontFamily = MonoFamily, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                if (branch.protected) Text("protected", color = AuroraAmber, fontSize = 11.sp)
             }
         }
     }

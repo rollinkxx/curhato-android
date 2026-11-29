@@ -106,7 +106,7 @@ fun InspectorSheet(state: UiState, vm: CurhatoViewModel) {
                         Text(
                             tab.label,
                             color = if (selected) Mist else MistFaint,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                         )
                     }
@@ -155,7 +155,7 @@ private fun FilesTab(state: UiState, vm: CurhatoViewModel) {
         Text(
             "${state.files.size} file",
             color = MistFaint,
-            fontSize = 9.5.sp,
+            fontSize = 11.5.sp,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
         )
         if (state.filesLoading && state.files.isEmpty()) {
@@ -221,7 +221,7 @@ private fun FileRow(
             name,
             color = if (isDir) Mist else MistDim,
             fontFamily = if (isDir) BodyFamily else MonoFamily,
-            fontSize = 11.5.sp,
+            fontSize = 12.5.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -243,7 +243,7 @@ private fun FileViewer(state: UiState, vm: CurhatoViewModel) {
                 state.openFile ?: "",
                 color = Mist,
                 fontFamily = MonoFamily,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -262,7 +262,7 @@ private fun FileViewer(state: UiState, vm: CurhatoViewModel) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Cari di file…", color = MistFaint, fontSize = 11.sp) },
+                placeholder = { Text("Cari di file…", color = MistFaint, fontSize = 12.sp) },
                 singleLine = true,
                 modifier = Modifier.weight(1f).padding(end = 4.dp),
             )
@@ -279,10 +279,10 @@ private fun FileViewer(state: UiState, vm: CurhatoViewModel) {
                 CircularProgressIndicator(color = AuroraTeal)
             }
             state.fileContent == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("File tidak bisa dimuat.", color = MistFaint, fontSize = 12.sp)
+                Text("File tidak bisa dimuat.", color = MistFaint, fontSize = 12.5.sp)
             }
             state.fileContent.length > 500_000 -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("File lebih dari 500 KB. Salin lewat tombol di atas.", color = MistFaint, fontSize = 12.sp)
+                Text("File lebih dari 500 KB. Salin lewat tombol di atas.", color = MistFaint, fontSize = 12.5.sp)
             }
             else -> Box(Modifier.fillMaxSize()) {
                 FileCodeView(
@@ -330,7 +330,7 @@ private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
                 Text(
                     "Mode Plan read-only. Buat percakapan Code untuk menjalankan perintah.",
                     color = AuroraViolet,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                 )
             }
         }
@@ -339,7 +339,7 @@ private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             singleLine = true,
-            placeholder = { Text("Cari command atau output…", color = MistFaint, fontSize = 11.sp) },
+            placeholder = { Text("Cari command atau output…", color = MistFaint, fontSize = 12.sp) },
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = MistFaint, modifier = Modifier.size(16.dp)) },
         )
         LazyColumn(
@@ -348,7 +348,7 @@ private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (commands.isEmpty()) {
-                item { Text("Tidak ada hasil.", color = MistFaint, fontSize = 11.sp) }
+                item { Text("Tidak ada hasil.", color = MistFaint, fontSize = 12.sp) }
             }
             items(commands, key = { it.id }) { item ->
                 val cmd = item.action.str("command") ?: item.title
@@ -368,7 +368,7 @@ private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
                             "❯ $cmd",
                             color = AuroraTeal,
                             fontFamily = MonoFamily,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             lineHeight = 16.sp,
                             modifier = Modifier.weight(1f),
                         )
@@ -389,7 +389,7 @@ private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
                             Text(
                                 "OUTPUT",
                                 color = MistFaint,
-                                fontSize = 9.sp,
+                                fontSize = 11.sp,
                                 letterSpacing = 1.2.sp,
                                 modifier = Modifier.weight(1f),
                             )
@@ -404,7 +404,7 @@ private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
                             AnsiText(output)
                         }
                     } else if (item.status == ActionStatus.PENDING) {
-                        Text("menjalankan…", color = MistFaint, fontSize = 10.sp)
+                        Text("menjalankan…", color = MistFaint, fontSize = 11.5.sp)
                     }
                 }
             }
@@ -416,7 +416,7 @@ private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
             OutlinedTextField(
                 value = command,
                 onValueChange = { command = it },
-                placeholder = { Text("Minta agent menjalankan perintah…", color = MistFaint, fontSize = 11.sp) },
+                placeholder = { Text("Minta agent menjalankan perintah…", color = MistFaint, fontSize = 12.sp) },
                 singleLine = true,
                 enabled = state.activeMode != "plan",
                 modifier = Modifier.weight(1f),
@@ -466,7 +466,7 @@ private fun MetricsTab(state: UiState) {
                 "model ${usage?.model ?: metrics.modelName ?: "default"}",
                 color = MistFaint,
                 fontFamily = MonoFamily,
-                fontSize = 10.sp,
+                fontSize = 11.5.sp,
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -481,7 +481,7 @@ private fun MetricsTab(state: UiState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel("Context window")
                 Spacer(Modifier.weight(1f))
-                Text("${(ratio * 100).toInt()}%", color = MistDim, fontFamily = MonoFamily, fontSize = 10.sp)
+                Text("${(ratio * 100).toInt()}%", color = MistDim, fontFamily = MonoFamily, fontSize = 11.5.sp)
             }
             Spacer(Modifier.height(7.dp))
             LinearProgressIndicator(
@@ -495,7 +495,7 @@ private fun MetricsTab(state: UiState) {
                 "${compactNumber(used)} / ${compactNumber(context)}",
                 color = MistFaint,
                 fontFamily = MonoFamily,
-                fontSize = 10.sp,
+                fontSize = 11.5.sp,
             )
         }
         if (usage != null) {
@@ -538,7 +538,7 @@ private fun LegendDot(label: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(color))
         Spacer(Modifier.width(4.dp))
-        Text(label, color = MistFaint, fontSize = 9.5.sp)
+        Text(label, color = MistFaint, fontSize = 11.5.sp)
     }
 }
 
@@ -577,7 +577,7 @@ private fun InfoTab(state: UiState) {
                             }
                         },
                     ) {
-                        Text("Buka PR #$pr di GitHub", color = AuroraTeal, fontSize = 12.sp)
+                        Text("Buka PR #$pr di GitHub", color = AuroraTeal, fontSize = 12.5.sp)
                     }
                 }
             }
@@ -591,12 +591,12 @@ private fun InfoRow(label: String, value: String, clipboard: androidx.compose.ui
         Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label.uppercase(), color = MistFaint, fontSize = 9.sp, letterSpacing = 1.2.sp, modifier = Modifier.width(92.dp))
+        Text(label.uppercase(), color = MistFaint, fontSize = 11.sp, letterSpacing = 1.2.sp, modifier = Modifier.width(92.dp))
         Text(
             value,
             color = Mist,
             fontFamily = if (mono) MonoFamily else BodyFamily,
-            fontSize = 11.5.sp,
+            fontSize = 12.5.sp,
             lineHeight = 16.sp,
             modifier = Modifier.weight(1f),
         )

@@ -18,6 +18,17 @@ data class ComposerDraft(
             copy(attachments = attachments + attachment, error = null)
         }
 
+    fun withAttachments(items: List<AttachmentDraft>): ComposerDraft {
+        val remaining = (MAX_ATTACHMENTS - attachments.size).coerceAtLeast(0)
+        val unique = items.filterNot { candidate -> attachments.any { it.uri == candidate.uri } }
+        val accepted = unique.take(remaining)
+        val ignored = items.size - accepted.size
+        return copy(
+            attachments = attachments + accepted,
+            error = if (ignored > 0) "Maksimal 4 gambar; $ignored diabaikan." else null,
+        )
+    }
+
     fun withoutAttachment(uri: String): ComposerDraft =
         copy(attachments = attachments.filterNot { it.uri == uri })
 

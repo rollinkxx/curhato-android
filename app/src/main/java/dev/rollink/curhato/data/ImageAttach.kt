@@ -37,6 +37,12 @@ object ImageAttach {
         "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
     }
 
+    fun previewDataUri(dataUri: String): Bitmap? = runCatching {
+        val payload = dataUri.substringAfter(',', "")
+        if (payload.isBlank()) return null
+        decode(Base64.decode(payload, Base64.DEFAULT), 1)
+    }.getOrNull()
+
     fun preview(context: Context, uri: Uri): Bitmap? = runCatching {
         val source = readSource(context, uri)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

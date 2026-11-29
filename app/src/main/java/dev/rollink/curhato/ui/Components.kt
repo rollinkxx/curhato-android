@@ -218,7 +218,7 @@ fun Pill(
             Box(Modifier.size(5.dp).clip(CircleShape).background(tint))
             Spacer(Modifier.width(5.dp))
         }
-        Text(text, color = tint, fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.3.sp)
+        Text(text, color = tint, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.3.sp)
     }
 }
 
@@ -228,7 +228,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         text.uppercase(),
         modifier = modifier,
         color = MistFaint,
-        fontSize = 9.5.sp,
+        fontSize = 11.5.sp,
         fontWeight = FontWeight.Medium,
         letterSpacing = 1.8.sp,
     )
@@ -335,7 +335,7 @@ fun Wordmark(subtitle: String = "AURORA OBSERVATORY") {
         Text(
             subtitle,
             color = MistFaint,
-            fontSize = 8.5.sp,
+            fontSize = 11.sp,
             letterSpacing = 2.2.sp,
             modifier = Modifier.padding(bottom = 4.dp),
         )

@@ -143,7 +143,7 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                             active.selectedRepository ?: active.llmModel,
                         ).joinToString(" · "),
                         color = MistFaint,
-                        fontSize = 10.sp,
+                        fontSize = 11.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -245,9 +245,9 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
             ) {
                 Icon(Icons.Outlined.PauseCircle, contentDescription = null, tint = AuroraAmber, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(7.dp))
-                Text("Sandbox dijeda — percakapan tidur.", color = AuroraAmber, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                Text("Sandbox dijeda — percakapan tidur.", color = AuroraAmber, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { vm.sandboxAction("resume") }) {
-                    Text("Bangunkan", color = AuroraAmber, fontSize = 11.sp)
+                    Text("Bangunkan", color = AuroraAmber, fontSize = 12.sp)
                 }
             }
         } else if (state.sandbox == "STARTING") {
@@ -260,7 +260,7 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
             ) {
                 CircularProgressIndicator(Modifier.size(13.dp), color = AuroraViolet, strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("Sandbox sedang menyala…", color = AuroraViolet, fontSize = 11.sp)
+                Text("Sandbox sedang menyala…", color = AuroraViolet, fontSize = 12.sp)
             }
         }
 
@@ -278,7 +278,7 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                             tone = if (state.execution == "error") AuroraRose else AuroraTeal,
                         )
                         Spacer(Modifier.height(12.dp))
-                        Text("Memuat event…", color = MistFaint, fontSize = 12.sp)
+                        Text("Memuat event…", color = MistFaint, fontSize = 12.5.sp)
                     }
                 }
                 state.timeline.isEmpty() -> {
@@ -310,7 +310,7 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                             item {
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     TextButton(onClick = vm::loadOlder) {
-                                        Text("Muat event lebih awal", color = AuroraTeal, fontSize = 11.sp)
+                                        Text("Muat event lebih awal", color = AuroraTeal, fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -403,7 +403,7 @@ private fun MenuAction(
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
-        text = { Text(label, color = if (danger) AuroraRose else MistDim, fontSize = 13.sp) },
+        text = { Text(label, color = if (danger) AuroraRose else MistDim, fontSize = 13.5.sp) },
         leadingIcon = {
             Icon(icon, contentDescription = null, tint = if (danger) AuroraRose else MistFaint, modifier = Modifier.size(17.dp))
         },
@@ -457,7 +457,7 @@ private fun TimelineRow(item: TimelineItem) {
                 is StatusItem -> Text(
                     humanStatus(item.status).uppercase(),
                     color = MistFaint,
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     letterSpacing = 1.2.sp,
                     modifier = Modifier.padding(vertical = 2.dp),
                 )
@@ -477,7 +477,7 @@ private fun MessageView(item: MessageItem) {
         Text(
             if (user) "ANDA" else "AGENT",
             color = if (user) MistFaint else AuroraTeal.copy(alpha = 0.75f),
-            fontSize = 8.5.sp,
+            fontSize = 11.sp,
             letterSpacing = 1.6.sp,
             modifier = Modifier.padding(bottom = 3.dp, start = 2.dp, end = 2.dp),
         )
@@ -522,10 +522,10 @@ private fun ErrorView(item: ErrorItem) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = AuroraRose, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(6.dp))
-            Text(item.title, color = AuroraRose, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(item.title, color = AuroraRose, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.height(4.dp))
-        Text(item.detail, color = MistDim, fontSize = 11.5.sp, lineHeight = 17.sp)
+        Text(item.detail, color = MistDim, fontSize = 12.5.sp, lineHeight = 17.sp)
     }
 }
 
@@ -557,7 +557,7 @@ private fun ActionCardView(item: ActionItem) {
         ) {
             Icon(actionIcon(item.actionKind), contentDescription = null, tint = AuroraTeal.copy(alpha = 0.85f), modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(7.dp))
-            Text(item.title, color = Mist, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, color = Mist, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (risk != null) {
                 Pill(risk, riskColor)
                 Spacer(Modifier.width(5.dp))
@@ -585,7 +585,7 @@ private fun ActionCardView(item: ActionItem) {
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 if (!item.thought.isNullOrBlank() && !item.actionKind.startsWith("Think")) {
-                    Text(item.thought, color = MistFaint, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
+                    Text(item.thought, color = MistFaint, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
                 }
                 ActionBody(item)
             }
@@ -623,7 +623,7 @@ private fun ActionBody(item: ActionItem) {
                         "❯ $command",
                         color = AuroraTeal,
                         fontFamily = MonoFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         lineHeight = 16.sp,
                         modifier = Modifier.weight(1f),
                     )
@@ -643,7 +643,7 @@ private fun ActionBody(item: ActionItem) {
                     Text(
                         "OUTPUT",
                         color = MistFaint,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         letterSpacing = 1.2.sp,
                         modifier = Modifier.weight(1f),
                     )
@@ -672,7 +672,7 @@ private fun ActionBody(item: ActionItem) {
         item.actionKind.startsWith("FileEditor") -> {
             val path = item.action.str("path")
             if (!path.isNullOrBlank()) {
-                Text(path, color = AuroraViolet, fontFamily = MonoFamily, fontSize = 10.5.sp)
+                Text(path, color = AuroraViolet, fontFamily = MonoFamily, fontSize = 12.sp)
             }
             val oldText = item.observation.str("old_content") ?: item.action.str("old_str") ?: ""
             val newText = item.observation.str("new_content") ?: item.action.str("file_text") ?: item.action.str("new_str") ?: ""
@@ -691,7 +691,7 @@ private fun ActionBody(item: ActionItem) {
             Text(
                 item.action.str("thought") ?: item.thought ?: "Berpikir…",
                 color = MistDim,
-                fontSize = 12.sp,
+                fontSize = 12.5.sp,
                 lineHeight = 18.sp,
             )
         }
@@ -700,14 +700,14 @@ private fun ActionBody(item: ActionItem) {
             Text(
                 item.action.str("message") ?: obsText ?: "Selesai.",
                 color = Mist,
-                fontSize = 12.5.sp,
+                fontSize = 13.sp,
                 lineHeight = 19.sp,
             )
         }
 
         !obsText.isNullOrBlank() -> {
             if (item.actionKind.startsWith("Browser")) {
-                Text(obsText, color = MistDim, fontSize = 11.5.sp, lineHeight = 17.sp)
+                Text(obsText, color = MistDim, fontSize = 12.5.sp, lineHeight = 17.sp)
             } else {
                 CodeSurface(obsText)
             }
@@ -719,7 +719,7 @@ private fun ActionBody(item: ActionItem) {
 private fun TaskList(item: ActionItem) {
     val tasks = (item.observation?.get("task_list") ?: item.action?.get("task_list")) as? JsonArray
     if (tasks.isNullOrEmpty()) {
-        Text("Tidak ada tugas.", color = MistFaint, fontSize = 11.sp)
+        Text("Tidak ada tugas.", color = MistFaint, fontSize = 12.sp)
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -748,10 +748,10 @@ private fun TaskList(item: ActionItem) {
                     Text(
                         (obj["title"] as? JsonPrimitive)?.contentOrNull ?: "Tugas",
                         color = if (done) MistFaint else MistDim,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.5.sp,
                     )
                     (obj["notes"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, color = MistFaint, fontSize = 10.sp)
+                        Text(it, color = MistFaint, fontSize = 11.5.sp)
                     }
                 }
             }
@@ -777,27 +777,34 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
     val sending = state.busy == "send"
     val canSend = current.canSend() && disabledReason == null
 
-    fun addUri(uri: Uri) {
-        if (draft.attachments.size >= 4) {
+    fun addUris(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val remaining = (4 - draft.attachments.size).coerceAtLeast(0)
+        if (remaining == 0) {
             draft = draft.copy(error = "Maksimal 4 gambar.")
             return
         }
         draft = draft.copy(processing = true, error = null)
         scope.launch {
-            val result = withContext(Dispatchers.IO) { ImageAttach.readDataUri(context, uri) }
-            draft = result.fold(
-                onSuccess = { data ->
-                    draft.copy(processing = false).withAttachment(AttachmentDraft(uri.toString(), data))
-                },
-                onFailure = { error ->
-                    draft.copy(processing = false, error = error.message ?: "Gagal membaca gambar.")
-                },
-            )
+            val loaded = mutableListOf<AttachmentDraft>()
+            var failure: String? = null
+            for (uri in uris.take(remaining)) {
+                withContext(Dispatchers.IO) { ImageAttach.readDataUri(context, uri) }
+                    .onSuccess { loaded += AttachmentDraft(uri.toString(), it) }
+                    .onFailure { failure = it.message ?: "Gagal membaca gambar." }
+            }
+            var next = draft.copy(processing = false)
+            failure?.let { next = next.copy(error = it) }
+            next = next.withAttachments(loaded)
+            if (uris.size > remaining) {
+                next = next.copy(error = "Maksimal 4 gambar; ${uris.size - remaining} diabaikan.")
+            }
+            draft = next
         }
     }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let(::addUri)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxItems = 4)) { uris ->
+        addUris(uris)
     }
     fun submit() {
         if (!canSend) return
@@ -816,9 +823,8 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
         if (draft.attachments.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
                 draft.attachments.forEach { attachment ->
-                    val uri = remember(attachment.uri) { Uri.parse(attachment.uri) }
                     Box {
-                        val bitmap = remember(uri) { ImageAttach.preview(context, uri) }
+                        val bitmap = remember(attachment.dataUri) { ImageAttach.previewDataUri(attachment.dataUri) }
                         if (bitmap != null) {
                             Image(
                                 bitmap = bitmap.asImageBitmap(),
@@ -827,7 +833,19 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                                 modifier = Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)),
                             )
                         } else {
-                            Box(Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)).background(GlassStrong))
+                            Column(
+                                Modifier.size(54.dp).clip(RoundedCornerShape(8.dp)).background(GlassStrong),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.BrokenImage,
+                                    contentDescription = "Preview tidak tersedia",
+                                    tint = MistFaint,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text("Preview", color = MistFaint, fontSize = 11.5.sp)
+                            }
                         }
                         Box(
                             Modifier
@@ -845,7 +863,7 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
             }
         }
         draft.error?.let {
-            Text(it, color = AuroraRose, fontSize = 10.sp, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+            Text(it, color = AuroraRose, fontSize = 11.5.sp, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         }
         Row(verticalAlignment = Alignment.Bottom) {
             AuroraIconButton(
@@ -860,18 +878,13 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
             if (draft.processing) {
                 CircularProgressIndicator(Modifier.size(16.dp).padding(end = 4.dp), color = AuroraTeal, strokeWidth = 2.dp)
             }
-            OutlinedTextField(
+            MessageField(
                 value = text,
                 onValueChange = { text = it },
-                modifier = Modifier.weight(1f),
+                onSend = { submit() },
                 enabled = disabledReason == null,
-                maxLines = 5,
-                placeholder = {
-                    Text(disabledReason ?: "Message the agent…", color = MistFaint, fontSize = 13.sp)
-                },
-                colors = fieldColors(),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { submit() }),
+                placeholder = disabledReason ?: "Message the agent…",
+                modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
             if (running) {
@@ -915,9 +928,9 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
             }
         }
         Text(
-            disabledReason ?: "Enter untuk kirim · maks 4 gambar · pesan optimistis, rollback bila gagal",
+            disabledReason ?: "Enter = baris baru · Ctrl+Enter = kirim · maks 4 gambar",
             color = MistFaint,
-            fontSize = 9.5.sp,
+            fontSize = 11.5.sp,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp),
         )
     }

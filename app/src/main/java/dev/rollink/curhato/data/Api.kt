@@ -17,6 +17,15 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
+internal fun runtimeActionUrl(conversationUrl: String, conversationId: String, action: String): String {
+    val base = conversationUrl.trim().trimEnd('/')
+    val marker = "/api/conversations/$conversationId"
+    require(base.endsWith(marker)) { "URL runtime tidak valid." }
+    val cleanAction = action.trim().trim('/')
+    require(cleanAction.matches(Regex("[A-Za-z0-9_-]+"))) { "Aksi runtime tidak valid." }
+    return "$base/$cleanAction"
+}
+
 class OpenHandsApi(
     var baseUrl: String = "https://app.all-hands.dev",
     private val client: OkHttpClient = defaultClient(),
@@ -123,10 +132,10 @@ class OpenHandsApi(
             ?: throw ApiException(400, "Session key runtime belum tersedia.")
         execute(
             request(
-                "/api/conversations/${conversation.id}/$action",
-                token,
+                path = "",
+                token = token,
                 method = "POST",
-                absoluteBase = url,
+                absoluteUrl = runtimeActionUrl(url, conversation.id, action),
                 extraHeaders = mapOf("X-Session-API-Key" to key),
             ),
         )
@@ -237,9 +246,10 @@ class OpenHandsApi(
         params: Map<String, String?> = emptyMap(),
         extraHeaders: Map<String, String> = emptyMap(),
         absoluteBase: String? = null,
+        absoluteUrl: String? = null,
     ): Request {
         val base = (absoluteBase ?: baseUrl).trimEnd('/')
-        val builder = (base + path).toHttpUrl().newBuilder()
+        val builder = (absoluteUrl ?: (base + path)).toHttpUrl().newBuilder()
         for ((key, value) in params) {
             if (value != null) builder.addQueryParameter(key, value)
         }

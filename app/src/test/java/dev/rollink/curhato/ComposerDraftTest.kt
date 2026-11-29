@@ -36,6 +36,24 @@ class ComposerDraftTest {
     }
 
     @Test
+    fun `batch attachments are added up to four`() {
+        val two = ComposerDraft().withAttachments(listOf(image(1), image(2)))
+        assertEquals(2, two.attachments.size)
+        assertTrue(two.canSend())
+        val full = ComposerDraft(attachments = (1..3).map(::image))
+            .withAttachments(listOf(image(4), image(5)))
+        assertEquals(4, full.attachments.size)
+        assertEquals("Maksimal 4 gambar; 1 diabaikan.", full.error)
+    }
+
+    @Test
+    fun `batch ignores duplicate uri`() {
+        val draft = ComposerDraft(attachments = listOf(image(1)))
+            .withAttachments(listOf(image(1), image(2)))
+        assertEquals(2, draft.attachments.size)
+    }
+
+    @Test
     fun `remove attachment by uri`() {
         val draft = ComposerDraft(attachments = listOf(image(1), image(2)))
         assertEquals(1, draft.withoutAttachment("content://image/1").attachments.size)

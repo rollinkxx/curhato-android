@@ -13,22 +13,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val Obsidian = Color(0xFF05060A)
-val Obsidian2 = Color(0xFF080A12)
-val Obsidian3 = Color(0xFF0C0F1A)
-val Mist = Color(0xFFE8ECF8)
-val MistDim = Color(0xFFA9B2C9)
-val MistFaint = Color(0xFF6B7590)
+val Obsidian = Color(0xFF0E1422)
+val Obsidian2 = Color(0xFF151D2E)
+val Obsidian3 = Color(0xFF1B2538)
+val Mist = Color(0xFFF0F4FC)
+val MistDim = Color(0xFFC3CCDC)
+val MistFaint = Color(0xFF9AA8C0)
 val AuroraTeal = Color(0xFF5EEAD4)
 val AuroraViolet = Color(0xFFA78BFA)
 val AuroraRose = Color(0xFFFB7185)
 val AuroraAmber = Color(0xFFFBBF24)
 val AuroraBlue = Color(0xFF60A5FA)
 val AuroraGreen = Color(0xFF34D399)
-val Glass = Color(0x0AFFFFFF)
-val GlassStrong = Color(0x12FFFFFF)
-val Hairline = Color(0x1AFFFFFF)
-val HairlineStrong = Color(0x2EFFFFFF)
+val Glass = Color(0x14FFFFFF)
+val GlassStrong = Color(0x1FFFFFFF)
+val Hairline = Color(0x26FFFFFF)
+val HairlineStrong = Color(0x3AFFFFFF)
+
+object TypeScale {
+    const val LABEL = 11
+    const val BODY_SMALL = 12
+    const val BODY = 14
+    const val CODE = 12
+}
 
 val DisplayFamily = FontFamily.Serif
 val BodyFamily = FontFamily.SansSerif
@@ -112,7 +119,7 @@ private val typography = Typography(
     titleSmall = TextStyle(
         fontFamily = BodyFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
+        fontSize = 13.5.sp,
         lineHeight = 18.sp,
     ),
     bodyLarge = TextStyle(
@@ -122,30 +129,30 @@ private val typography = Typography(
     ),
     bodyMedium = TextStyle(
         fontFamily = BodyFamily,
-        fontSize = 13.5.sp,
+        fontSize = 14.sp,
         lineHeight = 20.sp,
     ),
     bodySmall = TextStyle(
         fontFamily = BodyFamily,
-        fontSize = 12.sp,
+        fontSize = 12.5.sp,
         lineHeight = 17.sp,
     ),
     labelLarge = TextStyle(
         fontFamily = BodyFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 13.sp,
+        fontSize = 13.5.sp,
         letterSpacing = 0.2.sp,
     ),
     labelMedium = TextStyle(
         fontFamily = BodyFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         letterSpacing = 0.5.sp,
     ),
     labelSmall = TextStyle(
         fontFamily = BodyFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 9.5.sp,
+        fontSize = 11.5.sp,
         letterSpacing = 1.8.sp,
     ),
 )

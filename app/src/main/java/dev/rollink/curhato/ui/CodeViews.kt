@@ -122,7 +122,7 @@ fun MarkdownText(text: String, color: Color = MistDim, modifier: Modifier = Modi
                 is MarkdownBlock.TextBlock -> Text(
                     inlineMarkdown(block.text, color),
                     color = color,
-                    fontSize = 13.5.sp,
+                    fontSize = 14.sp,
                     lineHeight = 20.sp,
                 )
                 is MarkdownBlock.CodeBlock -> CodeSurface(block.code, block.lang)
@@ -149,7 +149,7 @@ fun CodeSurface(code: String, lang: String? = null, modifier: Modifier = Modifie
             Text(
                 (lang ?: "text").uppercase(),
                 color = MistFaint,
-                fontSize = 9.sp,
+                fontSize = 11.sp,
                 letterSpacing = 1.2.sp,
                 modifier = Modifier.weight(1f),
             )
@@ -171,7 +171,7 @@ fun CodeSurface(code: String, lang: String? = null, modifier: Modifier = Modifie
             Text(
                 highlighted,
                 fontFamily = MonoFamily,
-                fontSize = 11.5.sp,
+                fontSize = 12.5.sp,
                 lineHeight = 17.sp,
                 color = MistDim,
                 softWrap = true,
@@ -201,7 +201,7 @@ fun AnsiText(text: String, modifier: Modifier = Modifier) {
             annotated,
             modifier = modifier,
             fontFamily = MonoFamily,
-            fontSize = 11.5.sp,
+            fontSize = 12.5.sp,
             lineHeight = 17.sp,
         )
     }
@@ -230,7 +230,7 @@ fun DiffView(oldText: String, newText: String, path: String? = null, modifier: M
                 path?.takeIf { it.isNotBlank() } ?: "DIFF",
                 color = AuroraViolet,
                 fontFamily = MonoFamily,
-                fontSize = 10.sp,
+                fontSize = 11.5.sp,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
@@ -266,7 +266,7 @@ fun DiffView(oldText: String, newText: String, path: String? = null, modifier: M
                         oldLabel,
                         color = MistFaint,
                         fontFamily = MonoFamily,
-                        fontSize = 9.5.sp,
+                        fontSize = 11.5.sp,
                         textAlign = TextAlign.End,
                         modifier = Modifier.width(24.dp),
                     )
@@ -274,7 +274,7 @@ fun DiffView(oldText: String, newText: String, path: String? = null, modifier: M
                         newLabel,
                         color = MistFaint,
                         fontFamily = MonoFamily,
-                        fontSize = 9.5.sp,
+                        fontSize = 11.5.sp,
                         textAlign = TextAlign.End,
                         modifier = Modifier.width(24.dp).padding(end = 4.dp),
                     )
@@ -286,14 +286,14 @@ fun DiffView(oldText: String, newText: String, path: String? = null, modifier: M
                         },
                         color = color.copy(alpha = 0.8f),
                         fontFamily = MonoFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         modifier = Modifier.width(12.dp),
                     )
                     Text(
                         highlightLine(line.text.ifEmpty { " " }, language),
                         color = color,
                         fontFamily = MonoFamily,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         lineHeight = 15.sp,
                         modifier = Modifier.weight(1f),
                     )
@@ -312,7 +312,7 @@ fun DiffView(oldText: String, newText: String, path: String? = null, modifier: M
             Text(
                 "… ${lines.size - shown.size} baris lagi",
                 color = MistFaint,
-                fontSize = 10.sp,
+                fontSize = 11.5.sp,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
@@ -352,7 +352,7 @@ fun FileCodeView(
                 .verticalScroll(rememberScrollState())
                 .padding(10.dp),
             fontFamily = MonoFamily,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             lineHeight = 16.sp,
             color = MistDim,
             softWrap = wrap,

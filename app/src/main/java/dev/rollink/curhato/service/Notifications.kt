@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.net.Uri
 import androidx.core.app.NotificationCompat
 import dev.rollink.curhato.MainActivity
@@ -24,17 +25,17 @@ object Notifications {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val service = NotificationChannel(
             CHANNEL_SERVICE,
-            "Pemantau agent",
+            "Aktivitas agent",
             NotificationManager.IMPORTANCE_MIN,
         ).apply {
-            description = "Notifikasi senyap saat Curhato memantau agent di latar belakang."
+            description = "Notifikasi senyap saat agent Curhato bekerja."
             setShowBadge(false)
             setSound(null, null)
             enableVibration(false)
         }
         val events = NotificationChannel(
             CHANNEL_EVENTS,
-            "Aktivitas agent",
+            "Hasil agent",
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
             description = "Agent selesai, error, atau mengirim balasan saat aplikasi ditutup."
@@ -44,18 +45,31 @@ object Notifications {
         manager.createNotificationChannel(events)
     }
 
-    fun serviceNotification(context: Context): Notification =
-        NotificationCompat.Builder(context, CHANNEL_SERVICE)
-            .setSmallIcon(R.drawable.ic_notification)
+    fun serviceNotification(context: Context): Notification {
+        val publicVersion = NotificationCompat.Builder(context, CHANNEL_SERVICE)
+            .setSmallIcon(R.drawable.ic_stat_curhato)
             .setContentTitle("Curhato")
-            .setContentText("Memantau agent di latar belakang")
+            .setContentText("Agent bekerja")
+            .build()
+        return NotificationCompat.Builder(context, CHANNEL_SERVICE)
+            .setSmallIcon(R.drawable.ic_stat_curhato)
+            .setLargeIcon(Icon.createWithResource(context, R.mipmap.ic_launcher))
+            .setColor(0xFF5EEAD4.toInt())
+            .setContentTitle("Curhato")
+            .setContentText("Agent sedang bekerja")
+            .setSubText("Ketuk untuk membuka cockpit")
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setSilent(true)
+            .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setOngoing(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openApp(context, null))
             .build()
+    }
 
     fun notifyEvent(
         context: Context,
@@ -68,8 +82,14 @@ object Notifications {
         ensureChannels(context)
         val safeTitle = title?.takeIf { it.isNotBlank() } ?: "Curhato"
         val preview = text.replace('\n', ' ').take(240).ifBlank { "Ada aktivitas baru dari agent." }
+        val publicVersion = NotificationCompat.Builder(context, CHANNEL_EVENTS)
+            .setSmallIcon(R.drawable.ic_stat_curhato)
+            .setContentTitle("Curhato")
+            .setContentText("Ada update dari agent")
+            .build()
         val notification = NotificationCompat.Builder(context, CHANNEL_EVENTS)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_stat_curhato)
+            .setLargeIcon(Icon.createWithResource(context, R.mipmap.ic_launcher))
             .setColor(0xFF5EEAD4.toInt())
             .setContentTitle(safeTitle)
             .setContentText(preview)
@@ -79,6 +99,7 @@ object Notifications {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .setContentIntent(openApp(context, conversationId))
             .addAction(0, "Stop", stopAction(context, conversationId))
             .apply { if (done) setSubText("Selesai") }

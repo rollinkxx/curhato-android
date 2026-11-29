@@ -131,7 +131,7 @@ fun CurhatoApp(
             ) {
                 Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AuroraRose))
                 Spacer(Modifier.width(6.dp))
-                Text("Offline — menampilkan data terakhir", color = AuroraRose, fontSize = 10.sp)
+                Text("Offline — menampilkan data terakhir", color = AuroraRose, fontSize = 11.5.sp)
             }
         }
 
@@ -183,7 +183,7 @@ private fun LockScreen(onUnlock: () -> Unit) {
             Text(
                 "Token dan percakapan Anda dilindungi. Verifikasi untuk melanjutkan.",
                 color = MistFaint,
-                fontSize = 12.sp,
+                fontSize = 12.5.sp,
                 lineHeight = 18.sp,
             )
             Spacer(Modifier.height(22.dp))

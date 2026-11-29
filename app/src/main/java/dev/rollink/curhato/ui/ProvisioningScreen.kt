@@ -73,7 +73,7 @@ fun ProvisioningScreen(
                 "Tahap nyata dari OpenHands Cloud. Biasanya 30–90 detik."
             },
             color = MistDim,
-            fontSize = 13.sp,
+            fontSize = 13.5.sp,
             lineHeight = 19.sp,
             textAlign = TextAlign.Center,
         )
@@ -89,7 +89,7 @@ fun ProvisioningScreen(
                 "${state.startTask?.status ?: "menghubungkan"} · ${elapsed}s",
                 color = MistFaint,
                 fontFamily = MonoFamily,
-                fontSize = 10.5.sp,
+                fontSize = 12.sp,
             )
         }
         Spacer(Modifier.height(22.dp))
@@ -118,12 +118,12 @@ fun ProvisioningScreen(
                     Text(
                         label,
                         color = if (done || active || failed) Mist else MistFaint,
-                        fontSize = 13.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
                     )
                     Spacer(Modifier.weight(1f))
-                    if (done) Text("ok", color = AuroraTeal, fontSize = 9.sp)
-                    if (active) Text(humanStatus(key), color = AuroraViolet, fontSize = 9.sp)
+                    if (done) Text("ok", color = AuroraTeal, fontSize = 11.sp)
+                    if (active) Text(humanStatus(key), color = AuroraViolet, fontSize = 11.sp)
                 }
             }
         }
@@ -144,7 +144,7 @@ fun ProvisioningScreen(
         Text(
             "Sandbox ini nyata dan metered. Anda bisa pause atau hapus nanti.",
             color = MistFaint,
-            fontSize = 10.sp,
+            fontSize = 11.5.sp,
             textAlign = TextAlign.Center,
         )
     }

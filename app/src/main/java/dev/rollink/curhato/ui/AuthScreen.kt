@@ -93,12 +93,12 @@ fun AuthScreen(state: UiState, onLogin: (String) -> Unit) {
             Text(
                 "Token disegel AES-GCM di Android Keystore dan tidak pernah dikirim ke server perantara.",
                 color = MistFaint,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 lineHeight = 16.sp,
             )
             if (state.error != null) {
                 Spacer(Modifier.height(10.dp))
-                Text(state.error, color = AuroraRose, fontSize = 12.sp, lineHeight = 17.sp)
+                Text(state.error, color = AuroraRose, fontSize = 12.5.sp, lineHeight = 17.sp)
             }
             Spacer(Modifier.height(16.dp))
             GradientButton(
@@ -122,7 +122,7 @@ fun AuthScreen(state: UiState, onLogin: (String) -> Unit) {
                 )
             },
         ) {
-            Text("Buat token di OpenHands", color = AuroraTeal, fontSize = 12.sp)
+            Text("Buat token di OpenHands", color = AuroraTeal, fontSize = 12.5.sp)
             Spacer(Modifier.width(4.dp))
             Icon(Icons.Outlined.OpenInNew, contentDescription = null, tint = AuroraTeal, modifier = Modifier.size(14.dp))
         }
@@ -131,7 +131,7 @@ fun AuthScreen(state: UiState, onLogin: (String) -> Unit) {
         Text(
             "v${BuildConfig.VERSION_NAME} · tanpa mock · data langsung dari OpenHands Cloud",
             color = MistFaint,
-            fontSize = 10.sp,
+            fontSize = 11.5.sp,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))

@@ -53,12 +53,12 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
             GlassCard(Modifier.fillMaxWidth()) {
                 SectionLabel("Sesi")
                 Spacer(Modifier.height(6.dp))
-                Text(state.email ?: "Token tersimpan", color = Mist, fontSize = 13.sp)
+                Text(state.email ?: "Token tersimpan", color = Mist, fontSize = 13.5.sp)
                 Spacer(Modifier.height(2.dp))
                 Text(
                     if (state.token != null) "Token tersegel di Android Keystore" else "Belum masuk",
                     color = MistFaint,
-                    fontSize = 10.5.sp,
+                    fontSize = 12.sp,
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton(
@@ -71,7 +71,7 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
                 ) {
                     Icon(Icons.Outlined.OpenInNew, contentDescription = null, tint = AuroraTeal, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Kelola token di OpenHands", color = AuroraTeal, fontSize = 12.sp)
+                    Text("Kelola token di OpenHands", color = AuroraTeal, fontSize = 12.5.sp)
                 }
             }
 
@@ -81,11 +81,11 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Notifikasi background", color = Mist, fontSize = 13.sp)
+                        Text("Notifikasi background", color = Mist, fontSize = 13.5.sp)
                         Text(
                             "Agent selesai/error saat app ditutup. Butuh izin notifikasi Android 13+.",
                             color = MistFaint,
-                            fontSize = 10.sp,
+                            fontSize = 11.5.sp,
                             lineHeight = 14.sp,
                         )
                     }
@@ -103,8 +103,8 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Haptics", color = Mist, fontSize = 13.sp)
-                        Text("Getaran halus saat tool selesai atau error.", color = MistFaint, fontSize = 10.sp)
+                        Text("Haptics", color = Mist, fontSize = 13.5.sp)
+                        Text("Getaran halus saat tool selesai atau error.", color = MistFaint, fontSize = 11.5.sp)
                     }
                     Switch(
                         checked = state.hapticsEnabled,
@@ -120,8 +120,8 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Kunci aplikasi", color = Mist, fontSize = 13.sp)
-                        Text("Minta PIN/sidik jari saat app dibuka kembali.", color = MistFaint, fontSize = 10.sp)
+                        Text("Kunci aplikasi", color = Mist, fontSize = 13.5.sp)
+                        Text("Minta PIN/sidik jari saat app dibuka kembali.", color = MistFaint, fontSize = 11.5.sp)
                     }
                     Switch(
                         checked = state.biometricEnabled,
@@ -135,7 +135,7 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
                     )
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("Default mode Launch pad", color = MistDim, fontSize = 12.sp)
+                Text("Default mode Launch pad", color = MistDim, fontSize = 12.5.sp)
                 Spacer(Modifier.height(5.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ModeChip("Plan", "read-only", state.defaultAgentType == "plan", Modifier.weight(1f)) {
@@ -161,9 +161,9 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Hanya HTTPS yang disarankan.", color = MistFaint, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                    Text("Hanya HTTPS yang disarankan.", color = MistFaint, fontSize = 11.5.sp, modifier = Modifier.weight(1f))
                     TextButton(onClick = { vm.saveBaseUrl(baseUrl) }) {
-                        Text("Simpan", color = AuroraTeal, fontSize = 12.sp)
+                        Text("Simpan", color = AuroraTeal, fontSize = 12.5.sp)
                     }
                 }
             }
@@ -172,13 +172,13 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
             GlassCard(Modifier.fillMaxWidth()) {
                 SectionLabel("Tentang")
                 Spacer(Modifier.height(6.dp))
-                Text("Curhato ${BuildConfig.VERSION_NAME}", color = Mist, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text("Aurora Observatory · native Android", color = MistFaint, fontSize = 10.5.sp)
+                Text("Curhato ${BuildConfig.VERSION_NAME}", color = Mist, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                Text("Aurora Observatory · native Android", color = MistFaint, fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Semua data berasal dari OpenHands Cloud. Tidak ada mock atau seed data. Token tidak pernah dikirim ke server perantara.",
                     color = MistFaint,
-                    fontSize = 10.5.sp,
+                    fontSize = 12.sp,
                     lineHeight = 15.sp,
                 )
             }
@@ -191,7 +191,7 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
             ) {
                 Icon(Icons.Outlined.Logout, contentDescription = null, tint = AuroraRose, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Keluar", color = AuroraRose, fontSize = 12.sp)
+                Text("Keluar", color = AuroraRose, fontSize = 12.5.sp)
             }
         }
     }
@@ -240,8 +240,8 @@ private fun ModeChip(
             .padding(10.dp),
     ) {
         Column {
-            Text(title, color = if (selected) Mist else MistDim, fontSize = 12.sp)
-            Text(subtitle, color = MistFaint, fontSize = 9.sp)
+            Text(title, color = if (selected) Mist else MistDim, fontSize = 12.5.sp)
+            Text(subtitle, color = MistFaint, fontSize = 11.sp)
         }
     }
 }
