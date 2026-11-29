@@ -41,8 +41,8 @@ Lima kelas input/kegagalan yang paling mungkin membuat pengguna kecewa dan harus
 - **v0.3.0 sudah rilis** (versionCode 6, SHA `6800ae8e...`): image fix, Photo Picker, AppError, redaksi token, diff, terminal.
 - **v0.2.1** juga rilis khusus image fix (versionCode 5).
 - 35 test (34 offline + 1 live opsional) lulus, lint bersih, CI hijau.
-- **Masalah baru ditemukan:** `PickVisualMedia` hanya bisa memilih **1 gambar**, bukan batch. Belum ada fix.
-- **Target berikutnya:** hotfix **0.3.1** untuk multi-select 2–4 gambar.
+- **Dua masalah baru ditemukan:** `PickVisualMedia` hanya bisa memilih **1 gambar**, dan setelah dipilih **preview gambar tidak tampil**. Belum ada fix.
+- **Target berikutnya:** hotfix **0.3.1** untuk multi-select 2–4 gambar + preview dari data URI.
 - Job emulator CI tetap manual (`workflow_dispatch`).
 
 ## Definition of Wow (release gate)
@@ -62,7 +62,7 @@ Curhato baru boleh disebut "sangat wow" jika semua ini terpenuhi:
 | Fase | Versi | Hasil | Gate |
 |---|---|---|---|
 | 0. Stop the bleeding | 0.2.1 | Upload gambar benar-benar bekerja + QA matrix | Tidak ada P0/P1 |
-| 0.5 Batch image picker | 0.3.1 | Pilih 2–4 gambar sekaligus | Batch + 5th-image gate |
+| 0.5 Batch + preview | 0.3.1 | Pilih 2–4 gambar sekaligus + preview terlihat | Batch + preview + 5th-image gate |
 | 1. Trustworthy core | 0.3.x | Error taxonomy, redaction, real-time contract, background reliability | Contract + background lulus |
 | 2. Wow feel | 0.4.x | Motion system, signature transition, adaptive inspector, live widget | 60 fps + screenshot |
 | 3. Depth | 0.5.x | Attachment non-gambar (jika API), command palette, diff/search/risk | Fitur tidak setengah jadi |
@@ -71,7 +71,7 @@ Curhato baru boleh disebut "sangat wow" jika semua ini terpenuhi:
 
 ---
 
-# Hotfix 0.3.1 — Multi-select Photo Picker
+# Hotfix 0.3.1 — Multi-select + Preview
 
 ## Task H1: Pilih beberapa gambar sekaligus
 
@@ -148,6 +148,43 @@ Matrix:
 Bump `versionCode = 7`, `versionName = "0.3.1"`, build signed APK, verifikasi SHA/sertifikat, update README/ROADMAP, buat release `v0.3.1`, upload APK, pastikan CI hijau.
 
 **Acceptance:** 2–4 gambar bisa dipilih sekali jalan; semua preview muncul; payload berisi semua `image_urls`; gambar ke-5 ditolak dengan pesan; tidak ada crash.
+
+## Task H2: Preview gambar dari data URI (bukan URI galeri)
+
+**Kenapa:** Setelah gambar dipilih, preview bisa kosong karena `ImageAttach.preview()` membaca ulang `content://` dari provider galeri; provider bisa menolak pembacaan kedua atau formatnya tidak didukung. `AttachmentDraft` sudah menyimpan `dataUri` hasil kompresi, jadi preview harus memakai data itu.
+
+**Files:**
+- Modify: `app/src/main/java/dev/rollink/curhato/data/ImageAttach.kt`
+- Modify: `app/src/main/java/dev/rollink/curhato/ui/ConversationScreen.kt` (`ComposerBar`)
+- Test: `app/src/androidTest/java/dev/rollink/curhato/ImageAttachInstrumentedTest.kt`
+
+**Interfaces:**
+```kotlin
+fun ImageAttach.previewDataUri(dataUri: String): Bitmap?
+```
+
+- [ ] **Step 1: Tambah instrumented test preview**
+
+Setelah `readDataUri`, panggil `previewDataUri(dataUri)`; assert tidak null dan `max(width, height) <= 1600`.
+
+- [ ] **Step 2: Implementasikan `previewDataUri`**
+
+Ambil bagian setelah `,`, decode Base64, lalu `BitmapFactory.decodeByteArray`; jika null dan API ≥ 28, fallback `ImageDecoder`. Jangan membaca `content://` lagi.
+
+- [ ] **Step 3: Ganti preview di `ComposerBar`**
+
+Gunakan `remember(attachment.dataUri) { ImageAttach.previewDataUri(attachment.dataUri) }`. Jika null, tampilkan ikon `BrokenImage` + teks kecil "Preview tidak tersedia" (jangan kotak kosong), tetapi tombol kirim tetap aktif karena data URI valid.
+
+- [ ] **Step 4: Uji manual**
+
+Screenshot PNG, foto JPG, HEIC/AVIF; preview harus terlihat. Jika preview gagal, pesan harus jelas dan gambar tetap bisa dikirim.
+
+- [ ] **Step 5: Test + lint + commit**
+
+Run: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
+Expected: PASS.
+
+**Acceptance:** preview muncul untuk JPG/PNG/HEIC/AVIF; tidak ada kotak kosong tanpa penjelasan; payload tetap terkirim meskipun preview gagal.
 
 ---
 

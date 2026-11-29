@@ -6,7 +6,9 @@ Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, 
 
 
 ## Status 0.3.1 (pending)
-- **Batch photo picker**: ganti `PickVisualMedia` dengan `PickMultipleVisualMedia(maxItems = 4)`; `ComposerDraft.withAttachments`; test batch; rilis 0.3.1.
+- **Batch photo picker**: ganti `PickVisualMedia` dengan `PickMultipleVisualMedia(maxItems = 4)`; `ComposerDraft.withAttachments`; test batch.
+- **Preview gambar**: `ImageAttach.previewDataUri` dari data URI, bukan membaca ulang content URI; fallback ikon/pesan.
+- Rilis 0.3.1 setelah keduanya lulus.
 - Belum dieksekusi.
 
 ## Status 0.3.0
