@@ -41,8 +41,8 @@ Lima kelas input/kegagalan yang paling mungkin membuat pengguna kecewa dan harus
 - **v0.3.0 sudah rilis** (versionCode 6, SHA `6800ae8e...`): image fix, Photo Picker, AppError, redaksi token, diff, terminal.
 - **v0.2.1** juga rilis khusus image fix (versionCode 5).
 - 35 test (34 offline + 1 live opsional) lulus, lint bersih, CI hijau.
-- **Tiga masalah baru ditemukan:** `PickVisualMedia` hanya bisa memilih **1 gambar**, setelah dipilih **preview tidak tampil**, dan **Enter langsung mengirim** sehingga tidak bisa membuat baris baru. Belum ada fix.
-- **Target berikutnya:** hotfix **0.3.1** untuk multi-select 2–4 gambar, preview dari data URI, dan composer multi-baris.
+- **Empat masalah baru ditemukan:** `PickVisualMedia` hanya bisa memilih **1 gambar**, preview tidak tampil, **Enter langsung mengirim**, dan **ikon/teks notifikasi foreground** terasa generik/robotik. Belum ada fix.
+- **Target berikutnya:** hotfix **0.3.1** untuk multi-select, preview dari data URI, composer multi-baris, dan notifikasi yang lebih estetik.
 - Job emulator CI tetap manual (`workflow_dispatch`).
 
 ## Definition of Wow (release gate)
@@ -62,7 +62,7 @@ Curhato baru boleh disebut "sangat wow" jika semua ini terpenuhi:
 | Fase | Versi | Hasil | Gate |
 |---|---|---|---|
 | 0. Stop the bleeding | 0.2.1 | Upload gambar benar-benar bekerja + QA matrix | Tidak ada P0/P1 |
-| 0.5 Batch + preview + multiline | 0.3.1 | Pilih 2–4 gambar, preview terlihat, Enter = baris baru | Batch + preview + multiline gate |
+| 0.5 Batch + preview + multiline + notif | 0.3.1 | Pilih 2–4 gambar, preview terlihat, Enter = baris baru, notifikasi rapi | Semua gate + screenshot notifikasi |
 | 1. Trustworthy core | 0.3.x | Error taxonomy, redaction, real-time contract, background reliability | Contract + background lulus |
 | 2. Wow feel | 0.4.x | Motion system, signature transition, adaptive inspector, live widget | 60 fps + screenshot |
 | 3. Depth | 0.5.x | Attachment non-gambar (jika API), command palette, diff/search/risk | Fitur tidak setengah jadi |
@@ -246,6 +246,54 @@ Expected: PASS.
 - Keyboard virtual: tombol Enter membuat baris baru.
 
 **Acceptance:** Enter tidak pernah mengirim; newline tersimpan di pesan; tombol kirim dan Ctrl+Enter mengirim; tidak ada regresi pada attachment.
+
+## Task H4: Ikon dan copy notifikasi foreground
+
+**Kenapa:** `ic_notification.xml` saat ini adalah cincin + titik (terlihat seperti target/radio button), bukan identitas Curhato. Teks “Memantau agent di latar belakang” juga kaku. Notifikasi foreground adalah hal yang paling sering dilihat saat app ditutup, jadi harus terasa disengaja.
+
+**Files:**
+- Create: `app/src/main/res/drawable/ic_stat_curhato.xml`
+- Modify: `app/src/main/java/dev/rollink/curhato/service/Notifications.kt`
+- Modify: `app/src/main/java/dev/rollink/curhato/service/AgentService.kt`
+- Optional: `app/src/main/res/values/colors.xml` (`aurora_teal`)
+
+**Desain:**
+- Small icon **24dp monochrome** berupa siluet “C orbit”: lingkaran dengan celah dan satu titik orbit; harus terbaca di 24dp, bukan detail rumit.
+- Large icon memakai app mark (bukan ikon status bar) untuk tampilan expanded.
+- Copy:
+  - Title: `Curhato`
+  - Text: `Agent sedang bekerja`
+  - Subtext: `Ketuk untuk membuka cockpit`
+- Channel: `Aktivitas agent` / `Notifikasi senyap saat agent bekerja.`
+- Flags: `setColor(AuroraTeal)`, `setSilent(true)`, `setOnlyAlertOnce(true)`, `setOngoing(true)`, `setShowWhen(false)`, `setCategory(CATEGORY_SERVICE)`.
+- Privasi: `setVisibility(VISIBILITY_PRIVATE)` + public version `Curhato · agent bekerja` agar judul percakapan tidak tampil di lock screen.
+
+- [ ] **Step 1: Buat ikon**
+
+Buat vector 24×24 `ic_stat_curhato.xml`, `fillColor="#FFFFFFFF"`, tanpa background. Uji visual di 24/48/96dp; pastikan siluet tidak “bled” dan tidak terlihat seperti target.
+
+- [ ] **Step 2: Ganti referensi small icon**
+
+Ganti `R.drawable.ic_notification` → `R.drawable.ic_stat_curhato` di service notification dan event notification.
+
+- [ ] **Step 3: Rapikan copy + flags**
+
+Terapkan title/text/subtext/channel/flags di atas. Jangan menampilkan judul percakapan di public lock-screen version.
+
+- [ ] **Step 4: Uji manual**
+
+- Status bar: ikon kecil terlihat jelas.
+- Expanded: large icon + copy rapi.
+- Lock screen: public version tidak membocorkan judul.
+- Agent selesai: notifikasi event tetap muncul; service notification tetap senyap.
+- Screenshot status bar + expanded.
+
+- [ ] **Step 5: Test + lint + commit**
+
+Run: `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
+Expected: PASS.
+
+**Acceptance:** ikon tidak lagi terlihat seperti target generik; copy natural; notifikasi senyap dan tidak membocorkan judul di lock screen; tidak ada regresi notifikasi event.
 
 ---
 
