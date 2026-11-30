@@ -26,6 +26,12 @@
 | F12 | Info | APK: `allowBackup=false`, `usesCleartextTraffic=false`, no media/camera permissions, `exported=false` for service/provider/receiver. | No change. |
 | F13 | Info | OSV found only a stale requested `kotlin-stdlib:1.3.71`; Gradle resolves 2.0.21. No vulnerable resolved package. | Keep dependency refresh separate. |
 | F14 | Low | Detekt: 431 style warnings; `CurhatoViewModel` 66 functions, `handleFrame` complexity 19. | Architecture batch; not release-blocking. |
+| F15 | High | Composer disabled when sandbox is PAUSED/STARTING/MISSING/ERROR; sending is coupled to sandbox UI state. | Auto-resume + wait + retry; composer always enabled. |
+
+## Batch 0.7.1 — Send without active sandbox
+**Status: implemented and released.**
+- F15: `ConversationDataRepository.ensureSandboxReady`, retry on sandbox-inactive error, stale conversation guard.
+- Added `SendGateTest`; 58 tests total.
 
 ## Batch 0.7.0 — Security & Reliability
 **Status: implemented and released.**

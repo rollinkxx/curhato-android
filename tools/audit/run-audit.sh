@@ -21,7 +21,7 @@ if command -v java >/dev/null && [[ -f "$AUDIT_BIN/detekt.jar" ]]; then
 fi
 
 echo "== APK manifest/signing =="
-APK="${1:-dist/curhato-0.7.0.apk}"
+APK="${1:-dist/curhato-0.7.1.apk}"
 if [[ -f "$APK" ]]; then
   apkanalyzer manifest print "$APK" | head -120
   apksigner verify --verbose --print-certs "$APK"

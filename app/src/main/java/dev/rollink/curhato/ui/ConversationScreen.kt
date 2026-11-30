@@ -286,7 +286,7 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
             ) {
                 Icon(Icons.Outlined.PauseCircle, contentDescription = null, tint = AuroraAmber, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(7.dp))
-                Text("Sandbox dijeda — percakapan tidur.", color = AuroraAmber, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text("Sandbox dijeda — kirim pesan akan membangunkan sandbox.", color = AuroraAmber, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { vm.sandboxAction("resume") }) {
                     Text("Bangunkan", color = AuroraAmber, fontSize = 12.sp)
                 }
@@ -301,7 +301,7 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
             ) {
                 CircularProgressIndicator(Modifier.size(13.dp), color = AuroraViolet, strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("Sandbox sedang menyala…", color = AuroraViolet, fontSize = 12.sp)
+                Text("Sandbox sedang menyala; pesan dikirim setelah siap.", color = AuroraViolet, fontSize = 12.sp)
             }
         }
 
@@ -896,15 +896,15 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
     var text by rememberSaveable { mutableStateOf("") }
     var draft by remember { mutableStateOf(ComposerDraft()) }
     val current = draft.copy(text = text)
-    val disabledReason = when (state.sandbox) {
-        "STARTING" -> "Sandbox sedang menyala…"
-        "PAUSED" -> "Sandbox dijeda. Bangunkan dari bilah atas."
-        "MISSING", "ERROR" -> "Sandbox tidak tersedia."
+    val sandboxHint = when (state.sandbox) {
+        "STARTING" -> "Sandbox sedang menyala; pesan dikirim setelah siap."
+        "PAUSED" -> "Sandbox dijeda; kirim pesan akan membangunkan sandbox."
+        "MISSING", "ERROR" -> "Sandbox tidak tersedia; kirim akan mencoba memulihkan."
         else -> null
     }
     val running = state.execution == "running"
     val sending = state.busy == "send"
-    val canSend = current.canSend() && disabledReason == null
+    val canSend = current.canSend()
 
     fun addUris(uris: List<Uri>) {
         if (uris.isEmpty()) return
@@ -1005,7 +1005,7 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                 onClick = {
                     picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
-                enabled = disabledReason == null && !draft.processing && draft.attachments.size < 4,
+                enabled = !draft.processing && draft.attachments.size < 4,
                 modifier = Modifier.padding(end = 4.dp),
             )
             if (draft.processing) {
@@ -1015,8 +1015,8 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                 value = text,
                 onValueChange = { text = it },
                 onSend = { submit() },
-                enabled = disabledReason == null,
-                placeholder = disabledReason ?: "Message the agent…",
+                enabled = true,
+                placeholder = "Message the agent…",
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
@@ -1061,8 +1061,8 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
             }
         }
         Text(
-            disabledReason ?: "Enter = baris baru · Ctrl+Enter = kirim · maks 4 gambar",
-            color = MistFaint,
+            sandboxHint ?: "Enter = baris baru · Ctrl+Enter = kirim · maks 4 gambar",
+            color = if (sandboxHint != null) AuroraAmber else MistFaint,
             fontSize = 11.5.sp,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp),
         )

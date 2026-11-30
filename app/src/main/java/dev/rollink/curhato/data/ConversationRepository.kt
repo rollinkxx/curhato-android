@@ -1,5 +1,7 @@
 package dev.rollink.curhato.data
 
+import kotlinx.coroutines.delay
+
 class ConversationDataRepository(
     private val api: OpenHandsApi,
     private val cache: CacheStore,
@@ -12,6 +14,23 @@ class ConversationDataRepository(
 
     suspend fun conversation(token: String, id: String): Conversation? =
         api.conversation(token, id)
+
+    /**
+     * A conversation can outlive its sandbox. Sending must not depend on the UI
+     * seeing a RUNNING sandbox, so wake it and wait for a usable state first.
+     */
+    suspend fun ensureSandboxReady(token: String, conversation: Conversation): Conversation {
+        if (!needsSandboxWake(conversation.sandboxStatus)) return conversation
+        val sandboxId = conversation.sandboxId ?: return conversation
+        var current = conversation
+        runCatching { api.sandboxAction(token, sandboxId, "resume") }
+        repeat(20) {
+            delay(1_500)
+            current = api.conversation(token, current.id) ?: return current
+            if (!needsSandboxWake(current.sandboxStatus)) return current
+        }
+        return current
+    }
 
     suspend fun events(token: String, id: String, before: String? = null): EventPage {
         val page = api.events(token, id, before)

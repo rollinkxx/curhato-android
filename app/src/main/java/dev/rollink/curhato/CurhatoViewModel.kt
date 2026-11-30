@@ -8,6 +8,7 @@ import dev.rollink.curhato.data.ActionItem
 import dev.rollink.curhato.data.ApiException
 import dev.rollink.curhato.data.AppError
 import dev.rollink.curhato.data.ConversationDataRepository
+import dev.rollink.curhato.data.isSandboxInactiveError
 import dev.rollink.curhato.data.normalizeBaseUrl
 import dev.rollink.curhato.data.toAppError
 import dev.rollink.curhato.data.userMessage
@@ -581,15 +582,27 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         val idempotencyKey = "curhato-${java.util.UUID.randomUUID()}"
         viewModelScope.launch {
             try {
+                val ready = runCatching { repo().ensureSandboxReady(token, active) }
+                    .getOrDefault(active)
+                if (_state.value.active?.id != active.id) return@launch
+                if (ready !== active) {
+                    _state.update { it.copy(active = ready) }
+                }
                 var attempt = 0
+                var woke = false
                 while (true) {
                     try {
-                        val response = repo().sendMessage(token, active.id, trimmed, idempotencyKey, images)
+                        val response = repo().sendMessage(token, ready.id, trimmed, idempotencyKey, images)
                         if (!response.success) {
                             throw ApiException(400, response.message ?: "Pesan ditolak.")
                         }
                         break
                     } catch (e: Exception) {
+                        if (e is ApiException && !woke && isSandboxInactiveError(e.detail)) {
+                            woke = true
+                            repo().ensureSandboxReady(token, ready)
+                            continue
+                        }
                         if (e is IOException && attempt < 1) {
                             attempt++
                             delay(1_200)
