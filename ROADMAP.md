@@ -1,9 +1,15 @@
 # Curhato Android — Roadmap & Plan (P0–P2)
 
-Baseline saat ini: **v0.7.0** (versionCode 13), APK signed, 55 unit test offline + 1 live contract test, lint bersih, CI hijau. Aplikasi sudah native, memakai data OpenHands asli, punya Plan/Code, timeline, composer, inspector, dan kontrol runtime.
+Baseline saat ini: **v0.7.1** (versionCode 14), APK signed, 57 unit test offline + 1 live contract test, lint bersih, CI hijau. Aplikasi sudah native, memakai data OpenHands asli, punya Plan/Code, timeline, composer, inspector, dan kontrol runtime.
 
 Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, cakupan, file yang disentuh, kriteria selesai, dan risiko. Urutan P0 → P1 → P2 sengaja dibuat agar “wow” datang dari pengalaman inti lebih dulu, bukan dari menambah tab.
 
+
+## Status 0.7.1 (released) — Kirim tanpa sandbox aktif
+- Composer tidak dikunci status sandbox; auto-resume + poll + retry.
+- Guard saat pengguna berpindah percakapan selama wake.
+- 58 test (57 offline + 1 live), lint bersih, APK signed, CI hijau.
+- **0.8.0 berikutnya**: reach + split `CurhatoViewModel`.
 
 ## Status 0.7.0 (released) — Security & Reliability Audit
 - **CI**: validasi versi, test + lint, action pinned, shell interpolation dihapus.

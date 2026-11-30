@@ -2,21 +2,30 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.7.0** (versionCode 13)
+- **Package:** `rollink.curhato` · versi **0.7.1** (versionCode 14)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
 - **Ukuran APK:** ~1,57 MiB
-- **APK rilis:** [curhato-0.7.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.0/curhato-0.7.0.apk)
-- **SHA-256 APK:** `6e6c999655eed77bdf7dd455864041d1c12601c5492a3f2beee6e246f64658a3`
+- **APK rilis:** [curhato-0.7.1.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.1/curhato-0.7.1.apk)
+- **SHA-256 APK:** `80a5403ac046bde782fe323ff06eaf347227d897f8cfb63fe289f5f1d2aab4ce`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.7.0.apk
+adb install -r curhato-0.7.1.apk
 ```
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
+
+## Perbaikan 0.7.1 — Kirim tanpa sandbox aktif
+
+- **Composer tidak lagi dikunci status sandbox.** Saat sandbox `PAUSED/STARTING/MISSING/ERROR`, pesan tetap bisa dikirim.
+- **Auto-wake**: `ConversationDataRepository.ensureSandboxReady` memanggil `resume`, menunggu sandbox siap (maks 30 detik), lalu mengirim.
+- **Retry cerdas**: jika API menolak karena sandbox tidak aktif, app resume sekali lalu kirim ulang.
+- **Hint di composer** menunjukkan bahwa pengiriman akan membangunkan sandbox.
+- **Guard percakapan berpindah** saat proses wake agar pesan tidak nyasar ke percakapan lain.
+- 58 test (57 offline + 1 live opsional), lint bersih.
 
 ## Baru di 0.7.0 — Security & Reliability Audit
 
