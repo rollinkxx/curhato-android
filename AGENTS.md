@@ -42,6 +42,6 @@ Follow `ROADMAP.md`. Do P0 before P1/P2; each item needs tests and on-device evi
 - Never put `OPENHANDS_API_KEY` or a Vercel token in source, Gradle files, or committed env files.
 - Release signing credentials live only in gitignored `keystore.properties`.
 
-## Known limits (0.6.1)
+## Known limits (0.7.0)
 
 WebSocket with polling fallback; background notifications via foreground service + WorkManager; images, syntax highlighting, offline cache, tablet two-pane, widget/shortcuts. Still partial: full EN localization, baseline profile, raw terminal (agent-mediated), PR approve/merge, non-image uploads. Emulator smoke is manual (`workflow_dispatch`).

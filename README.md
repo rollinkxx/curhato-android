@@ -2,21 +2,33 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.6.1** (versionCode 12)
+- **Package:** `rollink.curhato` · versi **0.7.0** (versionCode 13)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
-- **Ukuran APK:** ~1,55 MiB
-- **APK rilis:** [curhato-0.6.1.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.6.1/curhato-0.6.1.apk)
-- **SHA-256 APK:** `ce7d1bf0569a778f5870dae629c9c98be56310d33d1f7f56af52898b7e3ffb06`
+- **Ukuran APK:** ~1,57 MiB
+- **APK rilis:** [curhato-0.7.0.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.0/curhato-0.7.0.apk)
+- **SHA-256 APK:** `6e6c999655eed77bdf7dd455864041d1c12601c5492a3f2beee6e246f64658a3`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.6.1.apk
+adb install -r curhato-0.7.0.apk
 ```
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
+
+## Baru di 0.7.0 — Security & Reliability Audit
+
+- **Toolchain audit mandiri**: semgrep, gitleaks, osv-scanner, detekt, `apkanalyzer`, `aapt2`, `apksigner`; script `tools/audit/run-audit.sh`.
+- **CI release hardened**: validasi versi, test + lint sebelum build, action dipin ke commit SHA, input tidak lagi diinterpolasi langsung ke shell.
+- **HTTPS-only**: base URL `http://` ditolak; nilai lama dimigrasikan ke default.
+- **FileProvider dipersempit** ke `cache/curhato-share/`; trajectory tidak lagi membuka seluruh `cacheDir`/`filesDir`.
+- **Batas gambar**: stream dibaca dengan cap 25 MB; preview base64 dibatasi dan decode memakai sample size.
+- **Intent eksternal dibatasi**: teks share maks 20.000 karakter; conversation ID/shortcut maks 128/32 karakter.
+- **Crash log dibatasi** 20 file.
+- 56 test (55 offline + 1 live opsional), lint bersih, APK signed.
+- Laporan: [`docs/audit/2026-11-30-forensic-audit.md`](docs/audit/2026-11-30-forensic-audit.md)
 
 ## Perbaikan 0.6.1
 
@@ -255,14 +267,14 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 - Path file ditolak jika absolut, mengandung `..`, backslash, atau NUL.
 - Tidak ada API key OpenHands yang ditanam di APK atau repo.
 
-## Batasan 0.3.1
+## Batasan 0.7.0
 
 - WebSocket memakai fallback polling; jika runtime menutup socket, status berubah ke `POLLING`.
 - Notifikasi background memakai polling service + WorkManager 15 menit; OEM battery saver ekstrem masih bisa membunuhnya.
 - **Terminal** bukan raw shell: OpenHands runtime tidak mengekspos endpoint bash, jadi perintah dikirim sebagai pesan agar agent menjalankannya.
 - **PR** hanya bisa dibuka di GitHub; approve/merge belum diekspos API.
 - Lampiran berupa gambar; berkas non-gambar belum diunggah ke workspace.
-- Tema System/Light/Dark sudah tersedia; audit visual lanjutan bisa dilakukan di 0.7.0.
+- Tema System/Light/Dark sudah tersedia; audit visual lanjutan bisa dilakukan di 0.8.0.
 - Pemilihan gambar sudah **batch 2–4**, preview dari data URI, dan composer multi-baris.
 - Runtime action sudah memakai URL tunggal; tombol Stop/Pause/Run perlu diverifikasi di HP.
 - Gambar timeline dirender dari data URI/HTTPS; URL gambar yang memerlukan auth tambahan bisa gagal dan menampilkan placeholder.
