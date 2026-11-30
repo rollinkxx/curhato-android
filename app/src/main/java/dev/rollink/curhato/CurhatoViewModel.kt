@@ -8,6 +8,7 @@ import dev.rollink.curhato.data.ActionItem
 import dev.rollink.curhato.data.ApiException
 import dev.rollink.curhato.data.AppError
 import dev.rollink.curhato.data.ConversationDataRepository
+import dev.rollink.curhato.data.normalizeBaseUrl
 import dev.rollink.curhato.data.toAppError
 import dev.rollink.curhato.data.userMessage
 import dev.rollink.curhato.data.Branch
@@ -758,7 +759,8 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(busy = "download") }
             try {
                 val bytes = api.downloadTrajectory(token, active.id)
-                val file = File(getApplication<Application>().cacheDir, "curhato-${active.id}.json")
+                val dir = File(getApplication<Application>().cacheDir, "curhato-share").apply { mkdirs() }
+                val file = File(dir, "curhato-${active.id}.json")
                 file.writeBytes(bytes)
                 _state.update { it.copy(busy = null, shareFile = file) }
             } catch (e: Exception) {
@@ -1036,9 +1038,9 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
     fun closeSettings() = _state.update { it.copy(settingsOpen = false) }
 
     fun saveBaseUrl(url: String) {
-        val trimmed = url.trim().trimEnd('/')
-        if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) {
-            _state.update { it.copy(error = "URL harus diawali https:// atau http://") }
+        val trimmed = normalizeBaseUrl(url)
+        if (trimmed == null) {
+            _state.update { it.copy(error = "Base URL harus HTTPS dan punya host.") }
             return
         }
         prefs.baseUrl = trimmed

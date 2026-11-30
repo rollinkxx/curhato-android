@@ -15,6 +15,7 @@ object ImageAttach {
     private const val MAX_BYTES = 3 * 1024 * 1024
     private const val MAX_SOURCE_BYTES = 25 * 1024 * 1024
     private const val MAX_DIMENSION = 1600
+    private const val MAX_PREVIEW_BASE64 = 6_000_000
 
     fun readDataUri(context: Context, uri: Uri): Result<String> = runCatching {
         val source = readSource(context, uri)
@@ -39,8 +40,13 @@ object ImageAttach {
 
     fun previewDataUri(dataUri: String): Bitmap? = runCatching {
         val payload = dataUri.substringAfter(',', "")
-        if (payload.isBlank()) return null
-        decode(Base64.decode(payload, Base64.DEFAULT), 1)
+        if (payload.isBlank() || payload.length > MAX_PREVIEW_BASE64) return null
+        val bytes = Base64.decode(payload, Base64.DEFAULT)
+        if (bytes.size > MAX_BYTES) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        decode(bytes, sampleSizeFor(bounds.outWidth, bounds.outHeight))
     }.getOrNull()
 
     fun preview(context: Context, uri: Uri): Bitmap? = runCatching {
@@ -63,10 +69,22 @@ object ImageAttach {
         } catch (e: SecurityException) {
             error("Izin baca gambar ditolak. Pilih ulang dari galeri.")
         } ?: error("Gambar tidak bisa dibaca. Coba pilih ulang.")
-        val bytes = stream.use { it.readBytes() }
-        if (bytes.isEmpty()) error("File gambar kosong.")
-        if (bytes.size > MAX_SOURCE_BYTES) error("Gambar terlalu besar (maks 25 MB).")
-        return bytes
+        return stream.use { readLimited(it, MAX_SOURCE_BYTES) }
+    }
+
+    private fun readLimited(stream: java.io.InputStream, maxBytes: Int): ByteArray {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val read = stream.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > maxBytes) error("Gambar terlalu besar (maks 25 MB).")
+            output.write(buffer, 0, read)
+        }
+        if (total == 0) error("File gambar kosong.")
+        return output.toByteArray()
     }
 
     private fun decode(source: ByteArray, sample: Int): Bitmap? {

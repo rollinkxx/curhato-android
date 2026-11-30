@@ -5,6 +5,8 @@ import android.util.Log
 import java.io.File
 
 object CrashLogger {
+    private const val MAX_REPORTS = 20
+
     fun install(context: Context) {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
@@ -16,6 +18,7 @@ object CrashLogger {
                     appendLine(redactToken(Log.getStackTraceString(throwable), null))
                 }
                 File(dir, "crash-${System.currentTimeMillis()}.txt").writeText(report)
+                dir.listFiles()?.sortedByDescending { it.name }?.drop(MAX_REPORTS)?.forEach { it.delete() }
             }
             previous?.uncaughtException(thread, throwable)
         }

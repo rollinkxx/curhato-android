@@ -48,10 +48,10 @@ class MainActivity : ComponentActivity() {
         val deepLinkId = intent.data
             ?.takeIf { it.scheme == "curhato" && it.host == "conversation" }
             ?.lastPathSegment
-        (extraId ?: deepLinkId)?.let(vm::openConversationById)
-        intent.getStringExtra("shortcut")?.let(vm::openLaunchWithMode)
+        (extraId ?: deepLinkId)?.take(128)?.let(vm::openConversationById)
+        intent.getStringExtra("shortcut")?.take(32)?.let(vm::openLaunchWithMode)
         if (intent.action == Intent.ACTION_SEND) {
-            intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let(vm::openLaunchWithPrompt)
+            intent.getStringExtra(Intent.EXTRA_TEXT)?.take(20_000)?.takeIf { it.isNotBlank() }?.let(vm::openLaunchWithPrompt)
         }
     }
 

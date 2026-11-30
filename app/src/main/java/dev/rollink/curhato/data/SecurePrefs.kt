@@ -78,9 +78,9 @@ class SecurePrefs(
         }
 
     var baseUrl: String
-        get() = prefs.getString(KEY_BASE, "https://app.all-hands.dev") ?: "https://app.all-hands.dev"
+        get() = normalizeBaseUrl(prefs.getString(KEY_BASE, DEFAULT_BASE_URL).orEmpty()) ?: DEFAULT_BASE_URL
         set(value) {
-            prefs.edit().putString(KEY_BASE, value.trimEnd('/')).apply()
+            normalizeBaseUrl(value)?.let { prefs.edit().putString(KEY_BASE, it).apply() }
         }
 
     var lastRepo: String?
@@ -177,6 +177,7 @@ class SecurePrefs(
     }
 
     private companion object {
+        const val DEFAULT_BASE_URL = "https://app.all-hands.dev"
         const val KEY_TOKEN = "token.v1"
         const val KEY_EMAIL = "email"
         const val KEY_BASE = "base_url"
