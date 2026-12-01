@@ -20,6 +20,17 @@ Jika 0.7.1 masih terpasang, hapus dulu: `adb uninstall rollink.curhato` (kunci p
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
 
+## Verifikasi di perangkat / emulator
+
+`HomeScreenshotTest` (androidTest) merender Home di perangkat nyata dan menyimpan PNG ke folder eksternal aplikasi. Jalankan dengan HP tersambung:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest
+adb pull /sdcard/Android/data/rollink.curhato/files/ ./screens/
+```
+
+Job CI `Emulator smoke + screenshot` butuh runner dengan virtualisasi hardware (`runs-on: [self-hosted, linux, kvm]`). Runner GitHub-hosted tidak bisa: ubuntu tanpa KVM (emulator menolak `-accel off`), macOS gagal `failed to initialize HVF`.
+
 ## Verifikasi UI di JVM
 
 Selain unit test logika, ada test render Compose memakai Robolectric (`app/src/test/java/dev/rollink/curhato/ui/HomeUiTest.kt`):
