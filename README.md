@@ -27,6 +27,15 @@ Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown ap
 - **Guard percakapan berpindah** saat proses wake agar pesan tidak nyasar ke percakapan lain.
 - 58 test (57 offline + 1 live opsional), lint bersih.
 
+## Hardening (unreleased)
+
+- **App lock nyata**: `BiometricPrompt` (biometrik + PIN/pola/sandi perangkat) dijaga `LockPolicy`; proses baru selalu terkunci, latar belakang > 30 detik mengunci ulang, dan layar kunci punya jalan keluar "Keluar dan hapus token".
+- **Kredensial tidak pernah ke host asing**: URL runtime dan WebSocket wajib satu origin dengan Base URL (`sameOrigin`); Base URL yang berubah menghapus token dan memaksa masuk ulang.
+- **Token tidak lagi di `savedInstanceState`**: kolom token memakai `remember` (draf boleh hilang saat rotasi).
+- **Session key tidak disimpan**: field `active_session_key`/`active_conversation_url` dihapus dari `SecurePrefs`.
+- **Rilis hanya dari CI**: `release.yml` menolak working tree kotor, mewajibkan `versionName` = input rilis, `versionCode` naik dibanding tag sebelumnya, dan memverifikasi metadata APK hasil build.
+- 66 test (65 offline + 1 live opsional).
+
 ## Baru di 0.7.0 — Security & Reliability Audit
 
 - **Toolchain audit mandiri**: semgrep, gitleaks, osv-scanner, detekt, `apkanalyzer`, `aapt2`, `apksigner`; script `tools/audit/run-audit.sh`.
@@ -151,7 +160,7 @@ Mode dipilih **saat percakapan dibuat**. OpenHands tidak menyediakan endpoint un
 - **Daftar & cari percakapan**, status sandbox/execution, biaya, waktu relatif.
 - **Launch pad**: prompt, judul, **mode Code/Plan (default Plan)**, pencarian repo GitHub, branch (default dari repo), dan model OpenHands.
 - **Provisioning nyata**: tahap `WAITING_FOR_SANDBOX` → `PREPARING_REPOSITORY` → … → `READY`, dengan polling start-task.
-- **Timeline live** (polling 2 detik, cursor berbasis timestamp):
+- **Timeline live** (WebSocket + fallback polling 10 detik, cursor berbasis timestamp):
   - bubble user/agent dengan markdown ringan + code fence,
   - kartu **Terminal** dengan ANSI → span berwarna,
   - **diff** file (LCS, hijau/merah),
@@ -245,7 +254,7 @@ keyPassword=...
 
 ## Test
 
-53 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
+65 unit test JVM offline + 1 **live contract test** opsional (`LiveApiTest`) yang hanya berjalan bila `OPENHANDS_API_KEY` diekspor. Live test membaca profil, percakapan, event, file, model, repo, dan branch asli dari OpenHands Cloud. Cakupan offline:
 
 - normalisasi `MessageEvent`, `ActionEvent` + `ObservationEvent`, status, error, security risk,
 - dedupe/merge timeline berdasarkan `tool_call_id`,
@@ -256,7 +265,8 @@ keyPassword=...
 - state composer: batas 4 gambar, processing, clear,
 - mapping error API/IO/security dan pesan manusiawi,
 - redaksi token dan header sensitif,
-- patch diff (header, prefix, baris).
+- patch diff (header, prefix, baris),
+- asal-usul URL runtime/socket (`sameOrigin`) dan kebijakan app lock (`LockPolicy`).
 
 ```bash
 OPENHANDS_API_KEY=... ./gradlew :app:testDebugUnitTest --tests "*LiveApiTest"
@@ -270,7 +280,8 @@ CI GitHub Actions menjalankan unit test + `assembleDebug` dan mengunggah APK deb
 
 ## Keamanan
 
-- Token disegel **AES-GCM 256** dengan kunci **Android Keystore** (alias `curhato.profile.v1`); tidak pernah masuk log, URL, atau backup (`allowBackup=false`, data extraction rules mengecualikan sharedpref & file).
+- Token disegel **AES-GCM 256** dengan kunci **Android Keystore** (alias `curhato.profile.v1`); tidak pernah masuk log, URL, saved instance state, atau backup (`allowBackup=false`, data extraction rules mengecualikan sharedpref & file).
+- Token dan session key hanya dikirim ke origin Base URL (`data/BaseUrl.kt`); respons API yang menunjuk host lain ditolak.
 - Hanya HTTPS; `usesCleartextTraffic=false`.
 - Backend tidak menyimpan token; tidak ada server Curhato.
 - Path file ditolak jika absolut, mengandung `..`, backslash, atau NUL.

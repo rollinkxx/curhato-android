@@ -24,6 +24,10 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 - Use `assertSafePath` before any file read.
 - No mocks in production paths. Unit tests may use fixtures, but the app must talk to real OpenHands.
 
+## Release
+- Publish only through `.github/workflows/release.yml`; it rejects a dirty tree, a `versionName` that differs from the dispatch input, a non-increasing `versionCode`, and an APK whose manifest metadata disagrees.
+- Never upload a locally built APK. `META-INF/version-control-info.textproto` must point at the released commit.
+
 ## Roadmap
 
 Follow `ROADMAP.md`. Do P0 before P1/P2; each item needs tests and on-device evidence.
@@ -32,12 +36,14 @@ Follow `ROADMAP.md`. Do P0 before P1/P2; each item needs tests and on-device evi
 
 - Colors/type: `ui/Theme.kt`. Do not hardcode new palette values outside it.
 - Reuse `GlassCard`, `GradientButton`, `Pill`, `StatusDot`, `SectionLabel`, `ThinkingOrb`.
-- Dark only, edge-to-edge, status bars handled per screen. Keep 48dp touch targets.
+- Theme modes System/Light/Dark via `ThemeMode` + `LocalCurhatoPalette`; edge-to-edge, status bars handled per screen. Keep 48dp touch targets.
 - Indonesian copy for user-facing strings.
 
 ## Security
 
-- Token: AES-GCM + Android Keystore, `allowBackup=false`, no logging.
+- Token: AES-GCM + Android Keystore, `allowBackup=false`, no logging, never in `rememberSaveable`.
+- Credentials only go to the Base URL origin: validate `conversationUrl` with `sameOrigin` before any runtime/WebSocket call.
+- App lock: `LockPolicy` + `BiometricPrompt`; fresh process starts locked, >30s background relocks.
 - HTTPS only (`usesCleartextTraffic=false`).
 - Never put `OPENHANDS_API_KEY` or a Vercel token in source, Gradle files, or committed env files.
 - Release signing credentials live only in gitignored `keystore.properties`.
