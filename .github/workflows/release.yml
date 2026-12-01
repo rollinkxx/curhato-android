@@ -26,16 +26,41 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - name: Validate version
+      - name: Validate version, tree and code source
         env:
           VERSION_INPUT: ${{ github.event.inputs.version }}
         run: |
+          set -euo pipefail
           VERSION="${VERSION_INPUT#v}"
           if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,3}([-.][0-9A-Za-z]+)?$ ]]; then
-            echo "Invalid version: $VERSION_INPUT" >&2
+            echo "::error::Invalid version: $VERSION_INPUT"
             exit 1
           fi
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Working tree is dirty; a release must be built from a committed tree."
+            exit 1
+          fi
+          NAME="$(sed -n 's/^[[:space:]]*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
+          CODE="$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\)/\1/p' app/build.gradle.kts)"
+          if [ "$NAME" != "$VERSION" ]; then
+            echo "::error::app/build.gradle.kts versionName ($NAME) does not match input ($VERSION). Bump and commit it first."
+            exit 1
+          fi
+          if [ -z "$CODE" ]; then
+            echo "::error::versionCode is missing from app/build.gradle.kts"
+            exit 1
+          fi
+          PREV_TAG="$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)"
+          if [ -n "$PREV_TAG" ]; then
+            PREV_CODE="$(git show "$PREV_TAG:app/build.gradle.kts" 2>/dev/null | sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\)/\1/p')"
+            if [ -n "$PREV_CODE" ] && [ "$CODE" -le "$PREV_CODE" ]; then
+              echo "::error::versionCode $CODE must be greater than $PREV_TAG's $PREV_CODE"
+              exit 1
+            fi
+          fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "Releasing $VERSION (versionCode $CODE) from $GITHUB_SHA"
       - name: Test and lint
         run: |
           chmod +x gradlew
@@ -58,6 +83,23 @@ jobs:
           } > keystore.properties
       - name: Build signed APK
         run: ./gradlew :app:assembleRelease --no-daemon
+      - name: Verify built APK metadata
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          AAPT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          NAME="$(printf '%s\n' "$BADGING" | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p" | head -1)"
+          CODE="$(printf '%s\n' "$BADGING" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)"
+          if [ "$NAME" != "$VERSION" ]; then
+            echo "::error::APK versionName '$NAME' does not match release '$VERSION'"
+            exit 1
+          fi
+          if [ "$CODE" != "$VERSION_CODE" ]; then
+            echo "::error::APK versionCode '$CODE' does not match source '$VERSION_CODE'"
+            exit 1
+          fi
+          echo "APK verified: $NAME (versionCode $CODE)"
       - name: Rename artifact
         run: |
           VERSION="${VERSION:?}"
