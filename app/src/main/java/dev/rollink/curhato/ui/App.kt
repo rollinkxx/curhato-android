@@ -86,25 +86,7 @@ fun CurhatoApp(
         val showOffline = state.offline && state.screen != Screen.AUTH
         Column(Modifier.fillMaxSize()) {
             if (showOffline) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(top = 6.dp, bottom = 2.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(
-                        Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(AuroraRose.copy(alpha = 0.14f))
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(AuroraRose))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Offline — menampilkan data terakhir", color = AuroraRose, fontSize = 11.5.sp)
-                    }
-                }
+                OfflineBanner()
             }
             Box(
                 Modifier
@@ -185,6 +167,30 @@ fun CurhatoApp(
         if (state.launchOpen) LaunchSheet(state, vm)
         if (state.inspectorOpen) InspectorSheet(state, vm)
         if (state.settingsOpen) SettingsSheet(state, vm)
+    }
+}
+
+/** In-flow banner: it must push content down, never overlay the header or the search field. */
+@Composable
+fun OfflineBanner(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(top = 6.dp, bottom = 2.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(AuroraRose.copy(alpha = 0.14f))
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(AuroraRose))
+            Spacer(Modifier.width(6.dp))
+            Text("Offline — menampilkan data terakhir", color = AuroraRose, fontSize = 11.5.sp)
+        }
     }
 }
 
