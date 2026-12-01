@@ -483,7 +483,7 @@ private fun SmallAction(
 ) {
     Box(
         Modifier
-            .size(30.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -680,6 +680,7 @@ private fun ActionCardView(item: ActionItem) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .heightIn(min = 48.dp)
                 .clickable { expanded = !expanded }
                 .padding(horizontal = 10.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -760,7 +761,6 @@ private fun ActionBody(item: ActionItem) {
                         Icons.Outlined.ContentCopy,
                         "Salin perintah",
                         { clipboard.setText(AnnotatedString(command)) },
-                        modifier = Modifier.size(28.dp),
                     )
                 }
             }
@@ -780,7 +780,6 @@ private fun ActionBody(item: ActionItem) {
                         Icons.Outlined.ContentCopy,
                         "Salin output",
                         { clipboard.setText(AnnotatedString(obsText)) },
-                        modifier = Modifier.size(28.dp),
                     )
                 }
                 Box(
@@ -904,7 +903,7 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
     }
     val running = state.execution == "running"
     val sending = state.busy == "send"
-    val canSend = current.canSend()
+    val canSend = current.canSend(sending)
 
     fun addUris(uris: List<Uri>) {
         if (uris.isEmpty()) return
@@ -983,13 +982,16 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                         Box(
                             Modifier
                                 .align(Alignment.TopEnd)
-                                .size(18.dp)
-                                .clip(CircleShape)
-                                .background(Obsidian)
+                                .size(44.dp)
                                 .clickable { draft = draft.withoutAttachment(attachment.uri) },
-                            contentAlignment = Alignment.Center,
+                            contentAlignment = Alignment.TopEnd,
                         ) {
-                            Icon(Icons.Outlined.Close, contentDescription = "Hapus gambar", tint = Mist, modifier = Modifier.size(11.dp))
+                            Box(
+                                Modifier.size(20.dp).clip(CircleShape).background(Obsidian),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Outlined.Close, contentDescription = "Hapus gambar", tint = Mist, modifier = Modifier.size(12.dp))
+                            }
                         }
                     }
                 }
@@ -1016,7 +1018,7 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                 onValueChange = { text = it },
                 onSend = { submit() },
                 enabled = true,
-                placeholder = "Message the agent…",
+                placeholder = "Tulis pesan ke agent…",
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
@@ -1061,7 +1063,7 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
             }
         }
         Text(
-            sandboxHint ?: "Enter = baris baru · Ctrl+Enter = kirim · maks 4 gambar",
+            sandboxHint ?: "Enter = baris baru · maks 4 gambar",
             color = if (sandboxHint != null) AuroraAmber else MistFaint,
             fontSize = 11.5.sp,
             modifier = Modifier.padding(start = 4.dp, top = 4.dp),

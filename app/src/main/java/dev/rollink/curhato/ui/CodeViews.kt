@@ -26,6 +26,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.rollink.curhato.data.DiffKind
+import dev.rollink.curhato.data.adaptAnsiColor
 import dev.rollink.curhato.data.ansiSpans
 import dev.rollink.curhato.data.diffLines
 import dev.rollink.curhato.data.diffPatch
@@ -159,7 +160,6 @@ fun CodeSurface(code: String, lang: String? = null, modifier: Modifier = Modifie
                 icon = Icons.Outlined.ContentCopy,
                 label = "Salin kode",
                 onClick = { clipboard.setText(AnnotatedString(code)) },
-                modifier = Modifier.size(30.dp),
             )
         }
         HorizontalDivider(color = Hairline)
@@ -185,12 +185,13 @@ fun CodeSurface(code: String, lang: String? = null, modifier: Modifier = Modifie
 @Composable
 fun AnsiText(text: String, modifier: Modifier = Modifier) {
     val dim = MistDim
-    val annotated = remember(text, dim) {
+    val dark = LocalCurhatoPalette.current.isDark
+    val annotated = remember(text, dim, dark) {
         buildAnnotatedString {
             for (span in ansiSpans(text)) {
                 withStyle(
                     SpanStyle(
-                        color = span.color?.let { Color(it) } ?: dim,
+                        color = span.color?.let { Color(adaptAnsiColor(it, dark)) } ?: dim,
                         fontWeight = if (span.bold) FontWeight.SemiBold else FontWeight.Normal,
                     ),
                 ) {
@@ -241,7 +242,6 @@ fun DiffView(oldText: String, newText: String, path: String? = null, modifier: M
                 Icons.Outlined.ContentCopy,
                 "Salin patch",
                 { clipboard.setText(AnnotatedString(patch)) },
-                modifier = Modifier.size(30.dp),
             )
         }
         HorizontalDivider(color = Hairline)

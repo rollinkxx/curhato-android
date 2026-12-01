@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.rollink.curhato.CurhatoViewModel
@@ -68,6 +70,7 @@ fun InspectorSheet(state: UiState, vm: CurhatoViewModel) {
             Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.92f)
+                .imePadding()
                 .navigationBarsPadding(),
         ) {
             Row(
@@ -89,9 +92,14 @@ fun InspectorSheet(state: UiState, vm: CurhatoViewModel) {
                     Row(
                         Modifier
                             .weight(1f)
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (selected) GlassStrong else Color.Transparent)
-                            .clickable { vm.setInspectorTab(index) }
+                            .selectable(
+                                selected = selected,
+                                role = Role.Tab,
+                                onClick = { vm.setInspectorTab(index) },
+                            )
                             .padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
@@ -162,6 +170,14 @@ private fun FilesTab(state: UiState, vm: CurhatoViewModel) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = AuroraTeal)
             }
+        } else if (!state.filesLoading && state.files.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmptyState(
+                    icon = Icons.Outlined.Folder,
+                    title = "Workspace kosong",
+                    description = "File muncul setelah sandbox menulis ke workspace.",
+                )
+            }
         } else {
             val query = state.fileSearch.trim().lowercase()
             if (query.isNotEmpty()) {
@@ -206,6 +222,7 @@ private fun FileRow(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(6.dp))
+            .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
             .padding(start = (8 + depth * 12).dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -379,8 +396,7 @@ private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
                             Icons.Outlined.ContentCopy,
                             "Salin command",
                             { clipboard.setText(AnnotatedString(cmd)) },
-                            modifier = Modifier.size(28.dp),
-                        )
+                            )
                     }
                     val output = item.observationText
                     if (!output.isNullOrBlank()) {
@@ -397,8 +413,7 @@ private fun TerminalTab(state: UiState, vm: CurhatoViewModel) {
                                 Icons.Outlined.ContentCopy,
                                 "Salin output",
                                 { clipboard.setText(AnnotatedString(output)) },
-                                modifier = Modifier.size(28.dp),
-                            )
+                                    )
                         }
                         Box(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
                             AnsiText(output)
@@ -591,7 +606,13 @@ private fun InfoRow(label: String, value: String, clipboard: androidx.compose.ui
         Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label.uppercase(), color = MistFaint, fontSize = 11.sp, letterSpacing = 1.2.sp, modifier = Modifier.width(92.dp))
+        Text(
+            label.uppercase(),
+            color = MistFaint,
+            fontSize = 11.sp,
+            letterSpacing = 1.2.sp,
+            modifier = Modifier.weight(0.38f),
+        )
         Text(
             value,
             color = Mist,
@@ -604,7 +625,6 @@ private fun InfoRow(label: String, value: String, clipboard: androidx.compose.ui
             Icons.Outlined.ContentCopy,
             "Salin $label",
             { clipboard.setText(AnnotatedString(value)) },
-            modifier = Modifier.size(28.dp),
         )
     }
     HorizontalDivider(color = Hairline)

@@ -74,6 +74,32 @@ fun durationText(sinceMs: Long): String {
 
 data class AnsiSpan(val text: String, val color: Int?, val bold: Boolean = false)
 
+/** ANSI colours tuned for the dark surfaces. */
+internal val ANSI_NORMAL = listOf(
+    0xFF6B7590, 0xFFFB7185, 0xFF34D399, 0xFFFBBF24,
+    0xFF60A5FA, 0xFFA78BFA, 0xFF5EEAD4, 0xFFE8ECF8,
+).map { it.toInt() }
+
+internal val ANSI_BRIGHT = listOf(
+    0xFFA9B2C9, 0xFFFB7185, 0xFF34D399, 0xFFFBBF24,
+    0xFF60A5FA, 0xFFA78BFA, 0xFF5EEAD4, 0xFFE8ECF8,
+).map { it.toInt() }
+
+/** Dark ANSI colours are unreadable on a light terminal surface; map them to a dark twin. */
+private val ANSI_ON_LIGHT = mapOf(
+    0xFF6B7590.toInt() to 0xFF5B6475.toInt(),
+    0xFFA9B2C9.toInt() to 0xFF374151.toInt(),
+    0xFFFB7185.toInt() to 0xFFBE123C.toInt(),
+    0xFF34D399.toInt() to 0xFF047857.toInt(),
+    0xFFFBBF24.toInt() to 0xFFB45309.toInt(),
+    0xFF60A5FA.toInt() to 0xFF1D4ED8.toInt(),
+    0xFFA78BFA.toInt() to 0xFF6D28D9.toInt(),
+    0xFF5EEAD4.toInt() to 0xFF0F766E.toInt(),
+    0xFFE8ECF8.toInt() to 0xFF111827.toInt(),
+)
+
+fun adaptAnsiColor(argb: Int, isDark: Boolean): Int = if (isDark) argb else ANSI_ON_LIGHT[argb] ?: argb
+
 private val ansiRe = Regex("\u001B\\[[0-9;]*m")
 private val otherAnsiRe = Regex("\u001B\\[[0-9;?]*[A-Za-z]")
 
@@ -94,14 +120,8 @@ fun ansiSpans(input: String): List<AnsiSpan> {
                 0 -> { color = null; bold = false }
                 1 -> bold = true
                 22 -> bold = false
-                30, 31, 32, 33, 34, 35, 36, 37 -> color = listOf(
-                    0xFF6B7590, 0xFFFB7185, 0xFF34D399, 0xFFFBBF24,
-                    0xFF60A5FA, 0xFFA78BFA, 0xFF5EEAD4, 0xFFE8ECF8,
-                )[code - 30].toInt()
-                90, 91, 92, 93, 94, 95, 96, 97 -> color = listOf(
-                    0xFFA9B2C9, 0xFFFB7185, 0xFF34D399, 0xFFFBBF24,
-                    0xFF60A5FA, 0xFFA78BFA, 0xFF5EEAD4, 0xFFE8ECF8,
-                )[code - 90].toInt()
+                30, 31, 32, 33, 34, 35, 36, 37 -> color = ANSI_NORMAL[code - 30]
+                90, 91, 92, 93, 94, 95, 96, 97 -> color = ANSI_BRIGHT[code - 90]
             }
         }
         last = match.range.last + 1

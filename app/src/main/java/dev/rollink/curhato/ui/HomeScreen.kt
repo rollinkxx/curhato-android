@@ -3,6 +3,7 @@ package dev.rollink.curhato.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +23,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -245,7 +247,7 @@ private fun ConversationRow(conversation: Conversation, mode: String?, onClick: 
                     )
                     if (conversation.isPublic == true) {
                         Spacer(Modifier.width(6.dp))
-                        Pill("shared", AuroraAmber)
+                        Pill("dibagikan", AuroraAmber)
                     }
                 }
                 Spacer(Modifier.height(3.dp))
@@ -422,7 +424,7 @@ fun LaunchSheet(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            form.model.ifBlank { "Server default" },
+                            form.model.ifBlank { "Default server" },
                             color = if (form.model.isBlank()) MistFaint else Mist,
                             fontFamily = MonoFamily,
                             fontSize = 12.5.sp,
@@ -443,7 +445,7 @@ fun LaunchSheet(
                     modifier = Modifier.background(Obsidian3),
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Server default", color = MistDim) },
+                        text = { Text("Default server", color = MistDim) },
                         onClick = {
                             vm.setModel("")
                             modelOpen = false
@@ -473,7 +475,7 @@ fun LaunchSheet(
 
             Spacer(Modifier.height(20.dp))
             GradientButton(
-                text = "Launch agent",
+                text = "Jalankan agent",
                 onClick = vm::launch,
                 enabled = form.prompt.isNotBlank(),
                 loading = state.busy == "launch",
@@ -508,7 +510,7 @@ private fun ModeOption(
                 if (selected) AuroraTeal.copy(alpha = 0.55f) else Hairline,
                 MaterialTheme.shapes.medium,
             )
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(11.dp),
     ) {
         Column {
@@ -537,6 +539,7 @@ private fun RepoSuggestions(repos: List<Repository>, onPick: (Repository) -> Uni
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .clickable { onPick(repo) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -557,6 +560,7 @@ private fun BranchSuggestions(branches: List<Branch>, onPick: (Branch) -> Unit) 
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .clickable { onPick(branch) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -564,7 +568,7 @@ private fun BranchSuggestions(branches: List<Branch>, onPick: (Branch) -> Unit) 
                 Icon(Icons.Outlined.AccountTree, contentDescription = null, tint = AuroraViolet.copy(alpha = 0.7f), modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(branch.name, color = Mist, fontFamily = MonoFamily, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
-                if (branch.protected) Text("protected", color = AuroraAmber, fontSize = 11.sp)
+                if (branch.protected) Text("terlindungi", color = AuroraAmber, fontSize = 11.sp)
             }
         }
     }

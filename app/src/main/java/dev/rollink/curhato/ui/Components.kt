@@ -65,6 +65,7 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
     val violet = AuroraViolet
     val rose = AuroraRose
     val blue = AuroraBlue
+    val grid = Mist.copy(alpha = 0.03f)
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -88,12 +89,12 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
         val step = 44.dp.toPx()
         var x = 0f
         while (x < w) {
-            drawLine(Color.White.copy(alpha = 0.022f), Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
+            drawLine(grid, Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
             x += step
         }
         var y = 0f
         while (y < h) {
-            drawLine(Color.White.copy(alpha = 0.022f), Offset(0f, y), Offset(w, y), strokeWidth = 1f)
+            drawLine(grid, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
             y += step
         }
     }

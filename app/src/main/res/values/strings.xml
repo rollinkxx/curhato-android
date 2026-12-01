@@ -5,4 +5,7 @@
     <string name="shortcut_plan_long">Mulai percakapan Plan</string>
     <string name="shortcut_code_short">New Code</string>
     <string name="shortcut_code_long">Mulai percakapan Code</string>
+    <string name="widget_title_default">Curhato</string>
+    <string name="widget_status_empty">Belum ada percakapan aktif</string>
+    <string name="widget_meta_default">Plan · Code · OpenHands</string>
 </resources>

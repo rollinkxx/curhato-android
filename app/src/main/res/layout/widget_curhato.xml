@@ -3,7 +3,7 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B1020"
+    android:background="@color/widget_surface"
     android:gravity="center_vertical"
     android:orientation="vertical"
     android:padding="16dp">
@@ -14,8 +14,8 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="Curhato"
-        android:textColor="#E6EDF7"
+        android:text="@string/widget_title_default"
+        android:textColor="@color/widget_title"
         android:textSize="16sp"
         android:textStyle="bold" />
 
@@ -26,8 +26,8 @@
         android:layout_marginTop="4dp"
         android:ellipsize="end"
         android:maxLines="2"
-        android:text="Belum ada percakapan aktif"
-        android:textColor="#8FA3B8"
+        android:text="@string/widget_status_empty"
+        android:textColor="@color/widget_body"
         android:textSize="12sp" />
 
     <TextView
@@ -35,7 +35,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="Plan · Code · OpenHands"
-        android:textColor="#5EEAD4"
+        android:text="@string/widget_meta_default"
+        android:textColor="@color/widget_accent"
         android:textSize="10sp" />
 </LinearLayout>

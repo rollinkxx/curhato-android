@@ -8,8 +8,8 @@ data class ComposerDraft(
     val processing: Boolean = false,
     val error: String? = null,
 ) {
-    fun canSend(): Boolean =
-        !processing && (text.isNotBlank() || attachments.isNotEmpty())
+    fun canSend(sending: Boolean = false): Boolean =
+        !sending && !processing && (text.isNotBlank() || attachments.isNotEmpty())
 
     fun withAttachment(attachment: AttachmentDraft): ComposerDraft =
         if (attachments.size >= MAX_ATTACHMENTS) {

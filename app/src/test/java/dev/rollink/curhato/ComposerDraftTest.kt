@@ -27,6 +27,12 @@ class ComposerDraftTest {
     }
 
     @Test
+    fun `an in-flight send blocks a second submit`() {
+        assertFalse(ComposerDraft(text = "halo").canSend(sending = true))
+        assertTrue(ComposerDraft(text = "halo").canSend(sending = false))
+    }
+
+    @Test
     fun `fifth image is rejected with an error`() {
         val four = (1..4).fold(ComposerDraft()) { draft, n -> draft.withAttachment(image(n)) }
         assertEquals(4, four.attachments.size)

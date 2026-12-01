@@ -2,6 +2,8 @@ package dev.rollink.curhato.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -46,6 +48,7 @@ fun ProvisioningScreen(
     Column(
         Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 22.dp, vertical = 20.dp),
@@ -122,7 +125,7 @@ fun ProvisioningScreen(
                         fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
                     )
                     Spacer(Modifier.weight(1f))
-                    if (done) Text("ok", color = AuroraTeal, fontSize = 11.sp)
+                    if (done) Text("selesai", color = AuroraTeal, fontSize = 11.sp)
                     if (active) Text(humanStatus(key), color = AuroraViolet, fontSize = 11.sp)
                 }
             }
@@ -140,7 +143,7 @@ fun ProvisioningScreen(
                 )
             }
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(24.dp))
         Text(
             "Sandbox ini nyata dan metered. Anda bisa pause atau hapus nanti.",
             color = MistFaint,
