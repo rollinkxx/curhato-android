@@ -20,6 +20,16 @@ Jika 0.7.1 masih terpasang, hapus dulu: `adb uninstall rollink.curhato` (kunci p
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
 
+## Verifikasi UI di JVM
+
+Selain unit test logika, ada test render Compose memakai Robolectric (`app/src/test/java/dev/rollink/curhato/ui/HomeUiTest.kt`):
+
+- merender HomeScreen asli pada tema terang dan gelap;
+- meng-assert banner offline berada **di atas** kolom pencarian (cek batas), bukan menimpanya;
+- menulis snapshot PNG ke `app/build/reports/ui`, dan CI mengunggahnya sebagai artefak `curhato-ui-snapshots` setiap push.
+
+Jalankan: `./gradlew :app:testDebugUnitTest` lalu buka `app/build/reports/ui/`.
+
 ## Perbaikan 0.7.4 — Offline palsu, banner, dan motion
 
 - **Banner "offline" tidak lagi salah muncul**: status offline hanya diset oleh kegagalan jaringan sungguhan (`marksOffline`), dan `CancellationException` tidak lagi dianggap error. Pindah layar saat request berjalan tidak lagi menyalakan banner.

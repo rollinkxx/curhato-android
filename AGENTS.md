@@ -23,6 +23,7 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 - UI never sees `session_api_key` or the raw token. Show only public conversation fields.
 - Use `assertSafePath` before any file read.
 - No mocks in production paths. Unit tests may use fixtures, but the app must talk to real OpenHands.
+- UI changes need a Robolectric render test in `app/src/test/java/dev/rollink/curhato/ui/` (see `HomeUiTest`). It renders the real composables, asserts bounds/state and writes PNG snapshots to `app/build/reports/ui`; CI uploads them as `curhato-ui-snapshots`. Look at the PNG before releasing — logic tests cannot see layout.
 
 ## Release
 - Publish only through `.github/workflows/release.yml`; it rejects a dirty tree, a `versionName` that differs from the dispatch input, a non-increasing `versionCode`, and an APK whose manifest metadata disagrees.
