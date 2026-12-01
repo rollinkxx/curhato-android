@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -66,6 +67,7 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
     val rose = AuroraRose
     val blue = AuroraBlue
     val grid = Mist.copy(alpha = 0.03f)
+    val tint = if (LocalCurhatoPalette.current.isDark) 1f else 0.45f
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -81,10 +83,10 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
                 center = center,
             )
         }
-        blob(w * (0.78f + 0.05f * drift), h * 0.02f, w * 0.95f, teal.copy(alpha = 0.16f))
-        blob(w * (0.10f - 0.04f * drift), h * 0.35f, w * 0.85f, violet.copy(alpha = 0.14f))
-        blob(w * (0.62f + 0.03f * drift), h * 0.92f, w * 0.80f, rose.copy(alpha = 0.07f))
-        blob(w * 0.30f, h * 1.02f, w * 0.55f, blue.copy(alpha = 0.06f))
+        blob(w * (0.78f + 0.05f * drift), h * 0.02f, w * 0.95f, teal.copy(alpha = 0.16f * tint))
+        blob(w * (0.10f - 0.04f * drift), h * 0.35f, w * 0.85f, violet.copy(alpha = 0.14f * tint))
+        blob(w * (0.62f + 0.03f * drift), h * 0.92f, w * 0.80f, rose.copy(alpha = 0.07f * tint))
+        blob(w * 0.30f, h * 1.02f, w * 0.55f, blue.copy(alpha = 0.06f * tint))
 
         val step = 44.dp.toPx()
         var x = 0f
@@ -107,8 +109,10 @@ fun GlassCard(
     padding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val dark = LocalCurhatoPalette.current.isDark
     Column(
         modifier
+            .then(if (dark) Modifier else Modifier.shadow(1.5.dp, shape, clip = false))
             .clip(shape)
             .background(Glass)
             .border(1.dp, Hairline, shape)

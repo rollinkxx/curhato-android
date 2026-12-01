@@ -10,3 +10,10 @@ fun shouldShowSandboxPill(sandbox: String?, execution: String?): Boolean {
 }
 
 fun homeConnectionLabel(offline: Boolean): String = if (offline) "offline" else "online"
+
+/** LOW is the default risk, so it is noise on every row; only elevated risk is worth a pill. */
+fun shouldShowRiskPill(risk: String?): Boolean =
+    when (risk?.trim()?.uppercase()) {
+        "HIGH", "MEDIUM" -> true
+        else -> false
+    }

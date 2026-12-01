@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,7 +43,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -660,49 +663,69 @@ private fun ErrorView(item: ErrorItem) {
 
 @Composable
 private fun ActionCardView(item: ActionItem) {
-    var expanded by rememberSaveable(item.id) {
-        mutableStateOf(item.status == ActionStatus.PENDING || item.isError)
-    }
+    var expanded by rememberSaveable(item.id) { mutableStateOf(item.isError) }
+    var thoughtOpen by rememberSaveable(item.id) { mutableStateOf(false) }
+    LaunchedEffect(item.isError) { if (item.isError) expanded = true }
     val risk = item.risk
-    val riskColor = when (risk?.uppercase()) {
-        "HIGH" -> AuroraRose
-        "MEDIUM" -> AuroraAmber
-        "LOW" -> AuroraGreen
-        else -> MistFaint
+    val accent = when (item.status) {
+        ActionStatus.PENDING -> AuroraViolet
+        ActionStatus.DONE -> AuroraGreen
+        ActionStatus.ERROR -> AuroraRose
     }
+    val shape = RoundedCornerShape(12.dp)
+    val preview = actionPreview(item)
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .animateContentSize()
+            .clip(shape)
             .background(Glass)
-            .border(1.dp, if (item.isError) AuroraRose.copy(alpha = 0.35f) else Hairline, RoundedCornerShape(12.dp)),
+            .border(1.dp, if (item.isError) AuroraRose.copy(alpha = 0.35f) else Hairline, shape)
+            .drawBehind {
+                val bar = 3.dp.toPx()
+                drawRoundRect(
+                    color = accent,
+                    size = Size(bar, size.height),
+                    cornerRadius = CornerRadius(bar / 2f),
+                )
+            },
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clickable { expanded = !expanded }
-                .padding(horizontal = 10.dp, vertical = 9.dp),
+                .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(actionIcon(item.actionKind), contentDescription = null, tint = AuroraTeal.copy(alpha = 0.85f), modifier = Modifier.size(15.dp))
-            Spacer(Modifier.width(7.dp))
-            Text(item.title, color = Mist, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (risk != null) {
-                Pill(risk, riskColor)
-                Spacer(Modifier.width(5.dp))
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(item.title, color = Mist, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!expanded && preview != null) {
+                    Text(
+                        preview,
+                        color = MistFaint,
+                        fontFamily = MonoFamily,
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            when (item.status) {
-                ActionStatus.PENDING -> CircularProgressIndicator(Modifier.size(13.dp), color = AuroraViolet, strokeWidth = 2.dp)
-                ActionStatus.ERROR -> Icon(Icons.Outlined.ErrorOutline, contentDescription = "error", tint = AuroraRose, modifier = Modifier.size(15.dp))
-                ActionStatus.DONE -> Icon(Icons.Outlined.Check, contentDescription = "selesai", tint = AuroraGreen, modifier = Modifier.size(15.dp))
+            if (shouldShowRiskPill(risk) && risk != null) {
+                Pill(risk, if (risk.uppercase() == "HIGH") AuroraRose else AuroraAmber)
+                Spacer(Modifier.width(6.dp))
             }
-            Spacer(Modifier.width(3.dp))
+            if (item.status == ActionStatus.PENDING) {
+                CircularProgressIndicator(Modifier.size(13.dp), color = AuroraViolet, strokeWidth = 2.dp)
+                Spacer(Modifier.width(4.dp))
+            }
             Icon(
                 if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                contentDescription = if (expanded) "Tutup" else "Buka",
+                contentDescription = if (expanded) "Tutup detail" else "Buka detail",
                 tint = MistFaint,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
 
@@ -710,17 +733,57 @@ private fun ActionCardView(item: ActionItem) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .border(0.dp, Color.Transparent)
-                    .padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
+                    .padding(start = 12.dp, end = 10.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (!item.thought.isNullOrBlank() && !item.actionKind.startsWith("Think")) {
-                    Text(item.thought, color = MistFaint, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal)
+                val thought = item.thought
+                if (!thought.isNullOrBlank() && !item.actionKind.startsWith("Think")) {
+                    SectionCaption("Penalaran")
+                    Text(
+                        thought,
+                        color = MistFaint,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        maxLines = if (thoughtOpen) Int.MAX_VALUE else 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (thought.length > 120) {
+                        Text(
+                            if (thoughtOpen) "Ringkas" else "Selengkapnya",
+                            color = AuroraTeal,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier
+                                .heightIn(min = 32.dp)
+                                .clickable { thoughtOpen = !thoughtOpen }
+                                .padding(vertical = 6.dp),
+                        )
+                    }
                 }
                 ActionBody(item)
             }
         }
     }
+}
+
+/** One-line hint shown while a tool card is collapsed, so the row is never anonymous. */
+private fun actionPreview(item: ActionItem): String? = when {
+    item.actionKind.startsWith("Terminal") -> item.action.str("command")?.let { "❯ $it" }
+    item.actionKind.startsWith("FileEditor") -> item.action.str("path")
+    item.actionKind.startsWith("Think") -> (item.action.str("thought") ?: item.thought)?.lineSequence()?.firstOrNull()
+    else -> null
+}
+
+@Composable
+private fun SectionCaption(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text.uppercase(),
+        modifier = modifier,
+        color = MistFaint,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 1.4.sp,
+    )
 }
 
 @Composable
@@ -740,6 +803,7 @@ private fun ActionBody(item: ActionItem) {
                 )
             }
             if (!command.isNullOrBlank()) {
+                SectionCaption("Perintah")
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -769,13 +833,7 @@ private fun ActionBody(item: ActionItem) {
                     Modifier.fillMaxWidth().padding(top = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        "OUTPUT",
-                        color = MistFaint,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.2.sp,
-                        modifier = Modifier.weight(1f),
-                    )
+                    SectionCaption("Output", Modifier.weight(1f))
                     AuroraIconButton(
                         Icons.Outlined.ContentCopy,
                         "Salin output",
@@ -805,6 +863,7 @@ private fun ActionBody(item: ActionItem) {
             val oldText = item.observation.str("old_content") ?: item.action.str("old_str") ?: ""
             val newText = item.observation.str("new_content") ?: item.action.str("file_text") ?: item.action.str("new_str") ?: ""
             if (oldText.isNotBlank() || newText.isNotBlank()) {
+                SectionCaption("Perubahan")
                 DiffView(oldText, newText, path)
             } else if (!obsText.isNullOrBlank()) {
                 CodeSurface(obsText)

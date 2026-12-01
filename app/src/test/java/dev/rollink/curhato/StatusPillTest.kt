@@ -1,6 +1,7 @@
 package dev.rollink.curhato
 
 import dev.rollink.curhato.ui.homeConnectionLabel
+import dev.rollink.curhato.ui.shouldShowRiskPill
 import dev.rollink.curhato.ui.shouldShowSandboxPill
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,5 +25,15 @@ class StatusPillTest {
     fun `home connection label follows offline state`() {
         assertEquals("offline", homeConnectionLabel(true))
         assertEquals("online", homeConnectionLabel(false))
+    }
+
+    @Test
+    fun `only elevated risk earns a pill`() {
+        assertTrue(shouldShowRiskPill("HIGH"))
+        assertTrue(shouldShowRiskPill("medium"))
+        assertTrue(shouldShowRiskPill(" MEDIUM "))
+        assertFalse(shouldShowRiskPill("LOW"))
+        assertFalse(shouldShowRiskPill(null))
+        assertFalse(shouldShowRiskPill(""))
     }
 }
