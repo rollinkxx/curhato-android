@@ -2,24 +2,34 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.7.2** (versionCode 15)
+- **Package:** `rollink.curhato` · versi **0.7.3** (versionCode 16)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
-- **APK rilis:** [curhato-0.7.2.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.2/curhato-0.7.2.apk) · SHA-256 ada di `curhato-0.7.2.apk.sha256` pada halaman rilis
+- **APK rilis:** [curhato-0.7.3.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.3/curhato-0.7.3.apk) · SHA-256 ada di `curhato-0.7.3.apk.sha256` pada halaman rilis
 - **Sertifikat penanda tangan (SHA-256):** `62:30:1D:88:FE:D5:D5:98:C6:A6:F7:B2:A6:D0:1C:3B:93:4A:A9:A8:78:54:07:B0:10:58:EC:08:14:10:43:1B`
-
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
-> **Penting — kunci penandatangan baru.** Kunci rilis 0.7.1 tidak tersedia lagi, jadi 0.7.2 ditandatangani dengan kunci baru. Update langsung dari 0.7.1 akan ditolak Android (`App not installed`); **uninstall 0.7.1 lalu install 0.7.2**. Percakapan tetap aman di OpenHands Cloud; token perlu dimasukkan ulang.
+> **Penting — kunci penandatangan.** Kunci 0.7.1 tidak tersedia lagi; sejak 0.7.2 rilis ditandatangani dengan kunci baru, dan 0.7.3 memakai kunci yang sama. Update langsung dari 0.7.1 ditolak Android (`App not installed`): **uninstall 0.7.1, lalu install 0.7.3**. Percakapan tetap aman di OpenHands Cloud; token perlu dimasukkan ulang. Update 0.7.2 → 0.7.3 normal.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.7.2.apk
+adb install -r curhato-0.7.3.apk
 ```
 
-Jika 0.7.1 masih terpasang, hapus dulu: `adb uninstall rollink.curhato` (kunci penandatangan berbeda).
+Jika 0.7.1 masih terpasang, hapus dulu: `adb uninstall rollink.curhato` (kunci penandatangan berbeda). Update dari 0.7.2 ke 0.7.3 normal.
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
+
+## Perbaikan 0.7.3 — Timeline yang terbaca
+
+- **Penalaran tidak lagi menutupi hasil kerja**: blok pemikiran agent jadi section `PENALARAN` yang ringkas 3 baris + "Selengkapnya", bukan dinding teks di atas perintah.
+- **Kartu hanya terbuka saat error**: aksi yang sedang berjalan cukup menampilkan spinner di header.
+- **Baris ringkas saat tertutup**: `❯ perintah` (mono) atau path file, jadi tidak ada lagi deretan kartu "Terminal" tanpa konteks.
+- **Satu sinyal status**: accent bar 3dp di kiri kartu (ungu = berjalan, hijau = selesai, merah = gagal); centang dan dot rail berlebih dihapus.
+- **Label section**: `PERINTAH`, `OUTPUT`, `PERUBAHAN`, `PENALARAN` agar jenis konten langsung terbaca.
+- **Tema terang**: kartu putih dengan hairline lebih tegas dan shadow halus; gradient aurora diturunkan.
+- **Pill risiko hanya HIGH/MEDIUM** — `LOW` tidak lagi muncul di setiap baris.
+- 71 test, lint 0 error.
 
 ## Perbaikan 0.7.2 — UI/UX
 

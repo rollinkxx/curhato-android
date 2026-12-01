@@ -45,3 +45,19 @@ Bukti metadata APK (`aapt dump badging`): `package: name='rollink.curhato' versi
 - Perilaku TalkBack setelah `selectable`/`Role` ditambahkan.
 - Alur app lock (biometric) — butuh perangkat dengan kredensial aktif.
 - Jank `DiffView`/file tree pada data besar.
+
+## Tindak lanjut 0.7.3 — keterbacaan timeline
+
+Dipicu oleh screenshot pengguna: kartu "Terminal" yang dibuka menampilkan blok penalaran agent setinggi ~700px, sementara perintah dan output terdorong ke bawah layar.
+
+| ID | Temuan | Bukti | Perbaikan |
+|---|---|---|---|
+| U16 | `item.thought` dirender sebagai teks polos tanpa batas baris di atas `ActionBody`, sehingga penalaran menutupi perintah/output | `ConversationScreen.kt:717-718` (sebelum) | Section `PENALARAN` terpisah, `maxLines = 3` + "Selengkapnya"/"Ringkas" |
+| U17 | Kartu auto-terbuka saat status `PENDING`, jadi percakapan yang berjalan otomatis menampilkan blok penalaran panjang | `ConversationScreen.kt:663` (sebelum) | Auto-buka hanya saat `isError`; `PENDING` cukup spinner di header |
+| U18 | Tiga jenis konten (penalaran, perintah, output, diff) berbagi satu body tanpa label | `ActionBody` | Caption `PERINTAH` / `OUTPUT` / `PERUBAHAN` / `PENALARAN` (10sp, letter-spaced) |
+| U19 | Sinyal status ganda: dot rail + centang + chevron untuk status yang sama | screenshot 0.7.2 | Accent bar 3dp di sisi kiri kartu (ungu/hijau/merah); centang dihapus, spinner tetap untuk `PENDING` |
+| U20 | Kartu `collapsed` tidak memberi petunjuk isi (semua baris tampak "Terminal") | screenshot 0.7.2 | Baris kedua ringkas: `❯ perintah` (mono, 1 baris) atau path file / baris pertama penalaran |
+| U21 | Tema terang: kartu menyatu dengan latar, border nyaris tak terlihat | screenshot 0.7.2 | `glass` terang jadi putih, hairline 14% → 12% opasitas lebih tegas, shadow 1,5dp khusus tema terang, aurora diturunkan ke 45% |
+| U22 | Pill risiko `LOW` muncul di setiap baris (kebisingan) | screenshot 0.7.2 | `shouldShowRiskPill()`: hanya `HIGH`/`MEDIUM`; ada unit test |
+
+Verifikasi 0.7.3: `testDebugUnitTest` **71 test, 0 gagal**, lint 0 error, `assembleDebug` + signed `assembleRelease` sukses.
