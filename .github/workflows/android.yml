@@ -30,6 +30,11 @@ jobs:
           ls "$ANDROID_HOME/platforms" | tail -3
       - name: Make wrapper executable
         run: chmod +x gradlew
+      - name: Cache Robolectric jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-15-12650502
       - name: Test
         run: ./gradlew :app:testDebugUnitTest --no-daemon
       - name: Upload UI snapshots
@@ -71,11 +76,13 @@ jobs:
           disable-animations: true
           script: |
             ./gradlew :app:connectedDebugAndroidTest --no-daemon
-            mkdir -p docs
-            adb pull /sdcard/Android/data/rollink.curhato/files/curhato-login.png docs/curhato-login.png || true
-      - name: Upload screenshot
+            mkdir -p docs/screens
+            adb pull /sdcard/Android/data/rollink.curhato/files/ docs/screens/ || true
+            ls -l docs/screens
+      - name: Upload screenshots
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: curhato-login-screenshot
-          path: docs/curhato-login.png
+          name: curhato-device-screenshots
+          path: docs/screens
           if-no-files-found: warn
