@@ -61,3 +61,16 @@ Dipicu oleh screenshot pengguna: kartu "Terminal" yang dibuka menampilkan blok p
 | U22 | Pill risiko `LOW` muncul di setiap baris (kebisingan) | screenshot 0.7.2 | `shouldShowRiskPill()`: hanya `HIGH`/`MEDIUM`; ada unit test |
 
 Verifikasi 0.7.3: `testDebugUnitTest` **71 test, 0 gagal**, lint 0 error, `assembleDebug` + signed `assembleRelease` sukses.
+
+## Tindak lanjut 0.7.4 — offline palsu, banner, dan motion
+
+Dipicu laporan pengguna: banner "Offline — menampilkan data terakhir" muncul padahal internet normal, dan banner itu menimpa kolom pencarian.
+
+| ID | Temuan | Bukti | Perbaikan |
+|---|---|---|---|
+| U23 | `offline` diset `true` untuk **semua** exception, termasuk `CancellationException` saat pindah layar dan error 4xx/5xx. Alur paling mungkin: buka percakapan lalu tekan kembali → `ensureConversation` menelan cancellation (`runCatching`) → `offline = true` menempel sampai ada request sukses | `CurhatoViewModel.kt` (catch di `loadInitialEvents`, `catchUp`, `ensureConversation`, loop streaming) | `CancellationException` selalu di-rethrow; status offline hanya dari `marksOffline()` (yaitu `AppError.Network`), ada unit test |
+| U24 | Banner offline adalah overlay `top = 56.dp`, jadi menutupi wordmark dan kolom cari | `App.kt` (sebelum) | Banner dipindah ke dalam `Column` di atas konten, dan insets status bar dikonsumsi agar header layar tidak terdorong ganda |
+| U25 | `StatusDot` membuat `rememberInfiniteTransition` per baris; Home bisa menjalankan puluhan animasi meski semua status selesai | `Components.kt:192`, `HomeScreen.kt:235` | Animasi hanya dibuat saat baris benar-benar `running` dan animator tidak dimatikan |
+| U26 | Belum ada transisi untuk perubahan state (item baru, status berubah, tombol kirim/stop) | — | `animateItem` fade-in, pill "Pesan baru" fade+scale, accent bar & Pill `animateColorAsState`, progress provisioning + check pop, tombol composer morph kirim↔stop dengan press-scale 0,92 |
+
+Verifikasi 0.7.4: **72 test, 0 gagal**; lint 0 error; `assembleDebug` + signed `assembleRelease` sukses.
