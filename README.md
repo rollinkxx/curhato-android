@@ -2,11 +2,10 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.7.1** (versionCode 14)
+- **Package:** `rollink.curhato` · versi **0.7.2** (versionCode 15) — APK 0.7.2 belum terbit
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
-- **Ukuran APK:** ~1,57 MiB
-- **APK rilis:** [curhato-0.7.1.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.1/curhato-0.7.1.apk)
-- **SHA-256 APK:** `80a5403ac046bde782fe323ff06eaf347227d897f8cfb63fe289f5f1d2aab4ce`
+- **APK publik terakhir (0.7.1):** ~1,57 MiB · [curhato-0.7.1.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.1/curhato-0.7.1.apk)
+- **SHA-256 APK 0.7.1:** `80a5403ac046bde782fe323ff06eaf347227d897f8cfb63fe289f5f1d2aab4ce`
 - **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
@@ -17,6 +16,19 @@ adb install -r curhato-0.7.1.apk
 ```
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
+
+## Perbaikan 0.7.2 — UI/UX
+
+- **Kirim tidak lagi dobel**: tombol kirim mati selama request berjalan, jadi pesan tidak hilang saat terketuk dua kali.
+- **Provisioning bisa di-scroll**: tombol "Coba lagi"/"Kembali" tetap terjangkau di layar kecil dan font besar.
+- **Inspector sadar keyboard**: `imePadding()` membuat kolom cari file dan perintah terminal tidak tertutup keyboard.
+- **Tema terang benar-benar terbaca**: warna ANSI terminal dipetakan ulang (`adaptAnsiColor`) dengan kontras ≥ 4,5:1, dan garis grid latar mengikuti tema.
+- **Target sentuh 48dp**: aksi kecil di bilah status, tombol salin, hapus lampiran, baris file, tab inspector, saran repo/branch, dan header kartu aksi.
+- **Semantik TalkBack**: pilihan mode dan tab inspector memakai `selectable` + `Role`, jadi status terpilih diumumkan.
+- **Konsistensi bahasa**: "Tulis pesan ke agent…", "dibagikan", "terlindungi", "Default server", "Jalankan agent", "selesai".
+- **Empty state workspace** dan **resource widget** (string/warna dipindah ke `strings.xml`/`colors.xml`).
+- 70 test (69 offline + 1 live opsional), lint 0 error.
+- Laporan: [`docs/audit/2026-12-01-ui-ux-audit.md`](docs/audit/2026-12-01-ui-ux-audit.md)
 
 ## Perbaikan 0.7.1 — Kirim tanpa sandbox aktif
 
