@@ -263,7 +263,7 @@ Verifikasi pada 2026-12-01 (setelah perubahan):
 
 | Perintah | Hasil |
 |---|---|
-| `./gradlew :app:testDebugUnitTest` | **BUILD SUCCESSFUL**, 66 test, 0 gagal/error, 1 skipped (`LiveApiTest` tanpa `OPENHANDS_API_KEY`) |
+| `./gradlew :app:testDebugUnitTest` | **BUILD SUCCESSFUL**, 66 test, 0 gagal/error. Lingkungan audit mengekspor `OPENHANDS_API_KEY`, jadi `LiveApiTest` benar-benar memanggil OpenHands Cloud (read-only: profil, percakapan, event, file, model, repo, branch) dan lulus; tanpa key, test itu di-skip seperti desainnya. |
 | `./gradlew :app:lintDebug` | **BUILD SUCCESSFUL**, 0 error, 47 warning (GradleDependency, HardcodedText widget, UnusedAttribute, Overdraw, SmallSp, ObsoleteSdkInt, UseTomlInstead) |
 | `./gradlew :app:assembleDebug` | **BUILD SUCCESSFUL** |
 | `./gradlew :app:assembleRelease` | **BUILD SUCCESSFUL** (unsigned; `keystore.properties` tidak ada) |
