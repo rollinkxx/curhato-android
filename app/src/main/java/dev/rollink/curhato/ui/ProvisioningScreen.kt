@@ -1,7 +1,12 @@
 package dev.rollink.curhato.ui
 
 import android.os.SystemClock
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -12,6 +17,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -98,17 +105,36 @@ fun ProvisioningScreen(
         Spacer(Modifier.height(22.dp))
 
         val currentIndex = STAGES.indexOfFirst { it.first == state.startTask?.status }
+        val progressTarget = if (currentIndex < 0) 0f else (currentIndex + 1f) / STAGES.size
+        val progress by animateFloatAsState(progressTarget, tween(420), label = "provisioning-progress")
         GlassCard(Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(999.dp)),
+                color = AuroraViolet,
+                trackColor = GlassStrong,
+            )
+            Spacer(Modifier.height(10.dp))
             STAGES.forEachIndexed { index, (key, label) ->
                 val done = currentIndex >= 0 && index < currentIndex
                 val active = currentIndex == index && state.startTaskError == null
                 val failed = state.startTaskError != null && currentIndex == index
+                val checkScale by animateFloatAsState(
+                    targetValue = if (done) 1f else 0.6f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                    label = "stage-check",
+                )
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     when {
-                        done -> Icon(Icons.Outlined.Check, contentDescription = null, tint = AuroraTeal, modifier = Modifier.size(18.dp))
+                        done -> Icon(
+                            Icons.Outlined.Check,
+                            contentDescription = null,
+                            tint = AuroraTeal,
+                            modifier = Modifier.size(18.dp).scale(checkScale),
+                        )
                         active -> CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
                             color = AuroraViolet,

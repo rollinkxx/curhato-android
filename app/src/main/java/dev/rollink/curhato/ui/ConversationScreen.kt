@@ -7,7 +7,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -360,7 +371,13 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                             }
                         }
                         items(state.timeline, key = { it.id }) { item ->
-                            Box(Modifier.animateItem()) { TimelineRow(item) }
+                            Box(
+                                Modifier.animateItem(
+                                    fadeInSpec = tween(180),
+                                    placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                    fadeOutSpec = tween(120),
+                                ),
+                            ) { TimelineRow(item) }
                         }
                         if (state.streamingText.isNotBlank()) {
                             item(key = "streaming") {
@@ -381,7 +398,12 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                     }
                 }
             }
-            if (hasNewMessages) {
+            val newMessageAlpha by animateFloatAsState(
+                targetValue = if (hasNewMessages) 1f else 0f,
+                animationSpec = tween(160),
+                label = "new-message-pill",
+            )
+            if (newMessageAlpha > 0.01f) {
                 Button(
                     onClick = {
                         scope.launch {
@@ -389,7 +411,15 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                             hasNewMessages = false
                         }
                     },
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                    enabled = hasNewMessages,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer {
+                            alpha = newMessageAlpha
+                            scaleX = 0.9f + 0.1f * newMessageAlpha
+                            scaleY = 0.9f + 0.1f * newMessageAlpha
+                        }
+                        .padding(bottom = 10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = AuroraTeal, contentColor = OnAccent),
                 ) {
                     Icon(Icons.Outlined.ArrowDownward, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -667,11 +697,12 @@ private fun ActionCardView(item: ActionItem) {
     var thoughtOpen by rememberSaveable(item.id) { mutableStateOf(false) }
     LaunchedEffect(item.isError) { if (item.isError) expanded = true }
     val risk = item.risk
-    val accent = when (item.status) {
+    val accentTarget = when (item.status) {
         ActionStatus.PENDING -> AuroraViolet
         ActionStatus.DONE -> AuroraGreen
         ActionStatus.ERROR -> AuroraRose
     }
+    val accent by animateColorAsState(accentTarget, tween(320), label = "action-accent")
     val shape = RoundedCornerShape(12.dp)
     val preview = actionPreview(item)
     Column(
@@ -1081,42 +1112,60 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
-            if (running) {
-                Box(
-                    Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .background(AuroraRose.copy(alpha = 0.14f))
-                        .border(1.dp, AuroraRose.copy(alpha = 0.4f), CircleShape)
-                        .clickable {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onStop()
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Outlined.Stop, contentDescription = "Stop", tint = AuroraRose, modifier = Modifier.size(20.dp))
-                }
-            } else {
-                Box(
-                    Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (canSend) Brush.linearGradient(listOf(AuroraTeal, AuroraViolet))
-                            else Brush.linearGradient(listOf(GlassStrong, GlassStrong)),
-                        )
-                        .clickable(enabled = canSend) { submit() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (sending || draft.processing) {
-                        CircularProgressIndicator(Modifier.size(17.dp), color = OnAccent, strokeWidth = 2.dp)
-                    } else {
-                        Icon(
-                            Icons.Outlined.ArrowUpward,
-                            contentDescription = "Kirim",
-                            tint = if (canSend) OnAccent else MistFaint,
-                            modifier = Modifier.size(20.dp),
-                        )
+            val actionSource = remember { MutableInteractionSource() }
+            val pressed by actionSource.collectIsPressedAsState()
+            val actionScale by animateFloatAsState(
+                targetValue = if (pressed) 0.92f else 1f,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "composer-press",
+            )
+            Crossfade(targetState = running, animationSpec = tween(180), label = "composer-action") { stopping ->
+                if (stopping) {
+                    Box(
+                        Modifier
+                            .size(50.dp)
+                            .scale(actionScale)
+                            .clip(CircleShape)
+                            .background(AuroraRose.copy(alpha = 0.14f))
+                            .border(1.dp, AuroraRose.copy(alpha = 0.4f), CircleShape)
+                            .clickable(
+                                interactionSource = actionSource,
+                                indication = LocalIndication.current,
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onStop()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Outlined.Stop, contentDescription = "Stop", tint = AuroraRose, modifier = Modifier.size(20.dp))
+                    }
+                } else {
+                    Box(
+                        Modifier
+                            .size(50.dp)
+                            .scale(actionScale)
+                            .clip(CircleShape)
+                            .background(
+                                if (canSend) Brush.linearGradient(listOf(AuroraTeal, AuroraViolet))
+                                else Brush.linearGradient(listOf(GlassStrong, GlassStrong)),
+                            )
+                            .clickable(
+                                interactionSource = actionSource,
+                                indication = LocalIndication.current,
+                                enabled = canSend,
+                            ) { submit() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (sending || draft.processing) {
+                            CircularProgressIndicator(Modifier.size(17.dp), color = OnAccent, strokeWidth = 2.dp)
+                        } else {
+                            Icon(
+                                Icons.Outlined.ArrowUpward,
+                                contentDescription = "Kirim",
+                                tint = if (canSend) OnAccent else MistFaint,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
             }

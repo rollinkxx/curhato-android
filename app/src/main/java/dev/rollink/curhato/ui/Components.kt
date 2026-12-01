@@ -2,6 +2,7 @@ package dev.rollink.curhato.ui
 
 import android.animation.ValueAnimator
 import android.provider.Settings
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -189,14 +190,7 @@ fun StatusDot(status: String?, size: Dp = 8.dp) {
     val color = statusColor(status)
     val running = status?.uppercase() in setOf("RUNNING", "STARTING", "WORKING", "WAITING_FOR_SANDBOX")
     val reduced = rememberReducedMotion()
-    val transition = rememberInfiniteTransition(label = "dot")
-    val animatedPulse by transition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.8f,
-        animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart),
-        label = "pulse",
-    )
-    val pulse = if (reduced) 1.8f else animatedPulse
+    val pulse = rememberPulse(active = running && !reduced)
     Canvas(Modifier.size(size * 2.2f)) {
         if (running && !reduced) {
             drawCircle(
@@ -208,6 +202,20 @@ fun StatusDot(status: String?, size: Dp = 8.dp) {
     }
 }
 
+/** Finished rows must not keep an infinite animation alive; only running dots tick. */
+@Composable
+private fun rememberPulse(active: Boolean): Float {
+    if (!active) return 1.8f
+    val transition = rememberInfiniteTransition(label = "dot")
+    val value by transition.animateFloat(
+        initialValue = 0.8f,
+        targetValue = 1.8f,
+        animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart),
+        label = "pulse",
+    )
+    return value
+}
+
 @Composable
 fun Pill(
     text: String,
@@ -215,19 +223,20 @@ fun Pill(
     dot: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val animatedTint by animateColorAsState(tint, tween(280), label = "pill-tint")
     Row(
         modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(tint.copy(alpha = 0.10f))
-            .border(1.dp, tint.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
+            .background(animatedTint.copy(alpha = 0.10f))
+            .border(1.dp, animatedTint.copy(alpha = 0.25f), RoundedCornerShape(999.dp))
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (dot) {
-            Box(Modifier.size(5.dp).clip(CircleShape).background(tint))
+            Box(Modifier.size(5.dp).clip(CircleShape).background(animatedTint))
             Spacer(Modifier.width(5.dp))
         }
-        Text(text, color = tint, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.3.sp)
+        Text(text, color = animatedTint, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.3.sp)
     }
 }
 
