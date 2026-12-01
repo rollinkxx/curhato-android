@@ -63,6 +63,13 @@ class SecurePrefs(
 ) {
     private val prefs = context.applicationContext.getSharedPreferences("curhato.profile", Context.MODE_PRIVATE)
 
+    init {
+        // Purge runtime credentials stored in plaintext by earlier builds.
+        if (prefs.contains(LEGACY_ACTIVE_URL) || prefs.contains(LEGACY_ACTIVE_KEY)) {
+            prefs.edit().remove(LEGACY_ACTIVE_URL).remove(LEGACY_ACTIVE_KEY).apply()
+        }
+    }
+
     var token: String?
         get() = prefs.getString(KEY_TOKEN, null)?.let { secretBox.open(it) }
         set(value) {
@@ -138,14 +145,6 @@ class SecurePrefs(
         get() = prefs.getString(KEY_ACTIVE_TITLE, null)
         set(value) = prefs.edit().putString(KEY_ACTIVE_TITLE, value).apply()
 
-    var activeConversationUrl: String?
-        get() = prefs.getString(KEY_ACTIVE_URL, null)
-        set(value) = prefs.edit().putString(KEY_ACTIVE_URL, value).apply()
-
-    var activeSessionKey: String?
-        get() = prefs.getString(KEY_ACTIVE_KEY, null)
-        set(value) = prefs.edit().putString(KEY_ACTIVE_KEY, value).apply()
-
     var lastNotifiedAt: Long
         get() = prefs.getLong(KEY_NOTIFY_CURSOR, 0L)
         set(value) = prefs.edit().putLong(KEY_NOTIFY_CURSOR, value).apply()
@@ -166,14 +165,19 @@ class SecurePrefs(
         prefs.edit()
             .remove(KEY_ACTIVE_ID)
             .remove(KEY_ACTIVE_TITLE)
-            .remove(KEY_ACTIVE_URL)
-            .remove(KEY_ACTIVE_KEY)
             .apply()
     }
 
+    /** Drops every credential and session pointer in one synchronous write; preferences stay. */
     @SuppressLint("ApplySharedPref")
-    fun clear() {
-        prefs.edit().clear().commit()
+    fun clearSession() {
+        prefs.edit()
+            .remove(KEY_TOKEN)
+            .remove(KEY_EMAIL)
+            .remove(KEY_ACTIVE_ID)
+            .remove(KEY_ACTIVE_TITLE)
+            .remove(KEY_NOTIFY_CURSOR)
+            .commit()
     }
 
     private companion object {
@@ -191,9 +195,9 @@ class SecurePrefs(
         const val KEY_BIOMETRIC = "biometric_enabled"
         const val KEY_ACTIVE_ID = "active_id"
         const val KEY_ACTIVE_TITLE = "active_title"
-        const val KEY_ACTIVE_URL = "active_url"
-        const val KEY_ACTIVE_KEY = "active_key"
         const val KEY_NOTIFY_CURSOR = "notify_cursor"
         const val KEY_MODE_PREFIX = "mode_"
+        const val LEGACY_ACTIVE_URL = "active_url"
+        const val LEGACY_ACTIVE_KEY = "active_key"
     }
 }

@@ -69,7 +69,8 @@ class SessionSocket(
         private const val NORMAL_CLOSURE = 1000
 
         /** conversation_url is https://host[/prefix]/api/conversations/{id}. */
-        fun socketUrl(conversationUrl: String, conversationId: String, afterSeq: Long?): String? {
+        fun socketUrl(conversationUrl: String, conversationId: String, afterSeq: Long?, baseUrl: String): String? {
+            if (!sameOrigin(baseUrl, conversationUrl)) return null
             val base = conversationUrl.toHttpUrlOrNull() ?: return null
             val segments = base.pathSegments
             val marker = segments.lastIndexOf("conversations")

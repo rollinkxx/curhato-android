@@ -29,7 +29,8 @@ import dev.rollink.curhato.UiState
 @Composable
 fun AuthScreen(state: UiState, onLogin: (String) -> Unit) {
     val context = LocalContext.current
-    var token by rememberSaveable { mutableStateOf("") }
+    // Does not survive process death: a raw token must not sit in the saved instance state.
+    var token by remember { mutableStateOf("") }
     var visible by rememberSaveable { mutableStateOf(false) }
     val busy = state.busy == "login"
 

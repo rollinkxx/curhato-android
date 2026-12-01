@@ -130,12 +130,16 @@ class OpenHandsApi(
             ?: throw ApiException(400, "Runtime URL belum tersedia untuk percakapan ini.")
         val key = conversation.sessionApiKey
             ?: throw ApiException(400, "Session key runtime belum tersedia.")
+        val target = runtimeActionUrl(url, conversation.id, action)
+        if (!sameOrigin(baseUrl, target)) {
+            throw ApiException(400, "Runtime URL berada di luar host tepercaya.")
+        }
         execute(
             request(
                 path = "",
                 token = token,
                 method = "POST",
-                absoluteUrl = runtimeActionUrl(url, conversation.id, action),
+                absoluteUrl = target,
                 extraHeaders = mapOf("X-Session-API-Key" to key),
             ),
         )

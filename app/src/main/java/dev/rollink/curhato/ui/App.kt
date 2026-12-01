@@ -15,6 +15,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,11 +33,13 @@ import dev.rollink.curhato.Screen
 fun CurhatoApp(
     vm: CurhatoViewModel,
     locked: Boolean = false,
+    authError: String? = null,
     onUnlock: () -> Unit = {},
+    onLogout: () -> Unit = {},
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     if (locked && state.token != null) {
-        LockScreen(onUnlock)
+        LockScreen(onUnlock, onLogout, authError)
         return
     }
     val context = LocalContext.current
@@ -168,7 +171,7 @@ fun CurhatoApp(
 }
 
 @Composable
-private fun LockScreen(onUnlock: () -> Unit) {
+private fun LockScreen(onUnlock: () -> Unit, onLogout: () -> Unit, error: String?) {
     Box(Modifier.fillMaxSize().background(Obsidian)) {
         AuroraBackground()
         Column(
@@ -186,12 +189,19 @@ private fun LockScreen(onUnlock: () -> Unit) {
                 fontSize = 12.5.sp,
                 lineHeight = 18.sp,
             )
+            if (error != null) {
+                Spacer(Modifier.height(12.dp))
+                Text(error, color = AuroraRose, fontSize = 12.5.sp, lineHeight = 17.sp)
+            }
             Spacer(Modifier.height(22.dp))
             GradientButton(
                 text = "Buka dengan PIN/biometrik",
                 onClick = onUnlock,
                 modifier = Modifier.fillMaxWidth(),
             )
+            TextButton(onClick = onLogout) {
+                Text("Keluar dan hapus token", color = MistFaint, fontSize = 12.sp)
+            }
         }
     }
 }

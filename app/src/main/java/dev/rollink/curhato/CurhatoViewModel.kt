@@ -10,6 +10,7 @@ import dev.rollink.curhato.data.AppError
 import dev.rollink.curhato.data.ConversationDataRepository
 import dev.rollink.curhato.data.isSandboxInactiveError
 import dev.rollink.curhato.data.normalizeBaseUrl
+import dev.rollink.curhato.data.sameOrigin
 import dev.rollink.curhato.data.toAppError
 import dev.rollink.curhato.data.userMessage
 import dev.rollink.curhato.data.Branch
@@ -179,7 +180,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 }
             } catch (e: Exception) {
                 if (e is ApiException && e.isUnauthorized) {
-                    prefs.clear()
+                    prefs.clearSession()
                     _state.update { it.copy(booting = false, screen = Screen.AUTH, token = null) }
                 } else {
                     _state.update {
@@ -235,9 +236,8 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         catchUpJob?.cancel()
         startPollJob?.cancel()
         AgentService.stop(getApplication())
-        prefs.clearActiveConversation()
         cache().clear()
-        prefs.clear()
+        prefs.clearSession()
         _state.value = UiState(booting = false, screen = Screen.AUTH)
     }
 
@@ -299,8 +299,6 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         }
         prefs.activeConversationId = conversation.id
         prefs.activeTitle = conversation.title
-        prefs.activeConversationUrl = conversation.conversationUrl
-        prefs.activeSessionKey = conversation.sessionApiKey
         prefs.lastNotifiedAt = System.currentTimeMillis()
         if (prefs.backgroundEnabled) AgentService.start(getApplication())
         CurhatoWidgetProvider.refresh(getApplication())
@@ -443,7 +441,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                     continue
                 }
                 val key = conversation.sessionApiKey
-                val url = conversation.conversationUrl?.let { SessionSocket.socketUrl(it, id, lastSeq) }
+                val url = conversation.conversationUrl?.let { SessionSocket.socketUrl(it, id, lastSeq, _state.value.baseUrl) }
                 if (key.isNullOrBlank() || url == null) {
                     _state.update { it.copy(connection = Connection.POLLING) }
                     catchUp(id)
@@ -486,8 +484,6 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         }
         val token = _state.value.token ?: return null
         val fresh = runCatching { repo().conversation(token, id) }.getOrNull() ?: return null
-        prefs.activeConversationUrl = fresh.conversationUrl
-        prefs.activeSessionKey = fresh.sessionApiKey
         prefs.activeTitle = fresh.title
         _state.update { s -> if (s.active?.id == id) s.copy(active = fresh) else s }
         return fresh
@@ -773,7 +769,8 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val bytes = api.downloadTrajectory(token, active.id)
                 val dir = File(getApplication<Application>().cacheDir, "curhato-share").apply { mkdirs() }
-                val file = File(dir, "curhato-${active.id}.json")
+                val safeId = active.id.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "conversation" }
+                val file = File(dir, "curhato-$safeId.json")
                 file.writeBytes(bytes)
                 _state.update { it.copy(busy = null, shareFile = file) }
             } catch (e: Exception) {
@@ -1056,8 +1053,24 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(error = "Base URL harus HTTPS dan punya host.") }
             return
         }
+        val originChanged = !sameOrigin(prefs.baseUrl, trimmed)
+        val previous = _state.value
         prefs.baseUrl = trimmed
         api.baseUrl = trimmed
+        if (originChanged) {
+            logout()
+            _state.update {
+                it.copy(
+                    baseUrl = trimmed,
+                    themeMode = previous.themeMode,
+                    hapticsEnabled = previous.hapticsEnabled,
+                    backgroundEnabled = previous.backgroundEnabled,
+                    defaultAgentType = previous.defaultAgentType,
+                    toast = "Host berubah. Masuk ulang dengan token host tersebut.",
+                )
+            }
+            return
+        }
         _state.update { it.copy(baseUrl = trimmed, settingsOpen = false, toast = "Base URL disimpan.") }
     }
 
