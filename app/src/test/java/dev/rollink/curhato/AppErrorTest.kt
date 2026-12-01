@@ -2,6 +2,7 @@ package dev.rollink.curhato
 
 import dev.rollink.curhato.data.ApiException
 import dev.rollink.curhato.data.AppError
+import dev.rollink.curhato.data.marksOffline
 import dev.rollink.curhato.data.toAppError
 import dev.rollink.curhato.data.userMessage
 import java.io.IOException
@@ -40,5 +41,15 @@ class AppErrorTest {
         assertTrue(RuntimeException("oops").toAppError() is AppError.Unknown)
         assertTrue(AppError.Auth().userMessage().contains("Masuk ulang"))
         assertTrue(AppError.Network().userMessage().contains("koneksi"))
+    }
+
+    @Test
+    fun `only connectivity failures mark the app offline`() {
+        assertTrue(IOException("timeout").marksOffline())
+        assertTrue(java.net.SocketTimeoutException("timeout").marksOffline())
+        assertTrue(!ApiException(500, "boom").marksOffline())
+        assertTrue(!ApiException(404, "gone").marksOffline())
+        assertTrue(!IllegalStateException("state").marksOffline())
+        assertTrue(!RuntimeException("oops").marksOffline())
     }
 }

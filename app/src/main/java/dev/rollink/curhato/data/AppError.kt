@@ -24,6 +24,9 @@ fun Throwable.toAppError(): AppError = when (this) {
     else -> AppError.Unknown(message)
 }
 
+/** Only a real connectivity failure justifies the global offline banner. */
+fun Throwable.marksOffline(): Boolean = toAppError() is AppError.Network
+
 fun AppError.userMessage(): String = when (this) {
     is AppError.Network -> "Tidak bisa menghubungi OpenHands. Periksa koneksi."
     is AppError.Auth -> "Sesi atau token tidak valid. Masuk ulang."

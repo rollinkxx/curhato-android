@@ -11,6 +11,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -81,92 +83,108 @@ fun CurhatoApp(
     BoxWithConstraints(Modifier.fillMaxSize().background(Obsidian)) {
         val wide = maxWidth >= 840.dp
         AuroraBackground()
-        AnimatedContent(
-            targetState = state.screen,
-            transitionSpec = {
-                (fadeIn(tween(260)) + scaleIn(initialScale = 0.985f)) togetherWith fadeOut(tween(160))
-            },
-            label = "screen",
-        ) { screen ->
-            when (screen) {
-                Screen.AUTH -> AuthScreen(state, vm::login)
-                Screen.HOME -> HomeScreen(
-                    state = state,
-                    onOpen = vm::openConversation,
-                    onNew = vm::openLaunch,
-                    onSettings = vm::openSettings,
-                    onRefresh = { vm.loadConversations() },
-                    onSearch = vm::setSearch,
-                )
-                Screen.PROVISIONING -> ProvisioningScreen(
-                    state = state,
-                    onCancel = vm::cancelProvisioning,
-                    onRetry = vm::launch,
-                )
-                Screen.CONVERSATION -> if (wide) {
-                    Row(Modifier.fillMaxSize()) {
-                        ConversationListPane(
+        val showOffline = state.offline && state.screen != Screen.AUTH
+        Column(Modifier.fillMaxSize()) {
+            if (showOffline) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(top = 6.dp, bottom = 2.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(AuroraRose.copy(alpha = 0.14f))
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(AuroraRose))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Offline — menampilkan data terakhir", color = AuroraRose, fontSize = 11.5.sp)
+                    }
+                }
+            }
+            Box(
+                Modifier
+                    .weight(1f)
+                    .then(if (showOffline) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
+            ) {
+                AnimatedContent(
+                    targetState = state.screen,
+                    transitionSpec = {
+                        (fadeIn(tween(260)) + scaleIn(initialScale = 0.985f)) togetherWith fadeOut(tween(160))
+                    },
+                    label = "screen",
+                ) { screen ->
+                    when (screen) {
+                        Screen.AUTH -> AuthScreen(state, vm::login)
+                        Screen.HOME -> HomeScreen(
                             state = state,
                             onOpen = vm::openConversation,
                             onNew = vm::openLaunch,
                             onSettings = vm::openSettings,
+                            onRefresh = { vm.loadConversations() },
                             onSearch = vm::setSearch,
-                            modifier = Modifier.width(340.dp),
                         )
-                        ConversationScreen(state, vm, Modifier.weight(1f))
+                        Screen.PROVISIONING -> ProvisioningScreen(
+                            state = state,
+                            onCancel = vm::cancelProvisioning,
+                            onRetry = vm::launch,
+                        )
+                        Screen.CONVERSATION -> if (wide) {
+                            Row(Modifier.fillMaxSize()) {
+                                ConversationListPane(
+                                    state = state,
+                                    onOpen = vm::openConversation,
+                                    onNew = vm::openLaunch,
+                                    onSettings = vm::openSettings,
+                                    onSearch = vm::setSearch,
+                                    modifier = Modifier.width(340.dp),
+                                )
+                                ConversationScreen(state, vm, Modifier.weight(1f))
+                            }
+                        } else {
+                            ConversationScreen(state, vm)
+                        }
                     }
-                } else {
-                    ConversationScreen(state, vm)
+                }
+
+                SnackbarHost(
+                    hostState = snackbar,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(12.dp),
+                ) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = Obsidian3,
+                        contentColor = Mist,
+                        actionColor = AuroraTeal,
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                }
+
+                if (state.booting) {
+                    Box(
+                        Modifier.fillMaxSize().background(Obsidian.copy(alpha = 0.94f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            ThinkingOrb(64.dp)
+                            Spacer(Modifier.height(14.dp))
+                            Text("Memulihkan sesi…", color = MistFaint)
+                        }
+                    }
                 }
             }
-        }
-
-        if (state.offline && state.screen != Screen.AUTH) {
-            Row(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = 56.dp, start = 12.dp, end = 12.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
-                    .background(AuroraRose.copy(alpha = 0.14f))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AuroraRose))
-                Spacer(Modifier.width(6.dp))
-                Text("Offline — menampilkan data terakhir", color = AuroraRose, fontSize = 11.5.sp)
-            }
-        }
-
-        SnackbarHost(
-            hostState = snackbar,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(12.dp),
-        ) { data ->
-            Snackbar(
-                snackbarData = data,
-                containerColor = Obsidian3,
-                contentColor = Mist,
-                actionColor = AuroraTeal,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-            )
         }
 
         if (state.launchOpen) LaunchSheet(state, vm)
         if (state.inspectorOpen) InspectorSheet(state, vm)
         if (state.settingsOpen) SettingsSheet(state, vm)
-
-        if (state.booting) {
-            Box(Modifier.fillMaxSize().background(Obsidian.copy(alpha = 0.94f)), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    ThinkingOrb(64.dp)
-                    Spacer(Modifier.height(14.dp))
-                    Text("Memulihkan sesi…", color = MistFaint)
-                }
-            }
-        }
     }
 }
 

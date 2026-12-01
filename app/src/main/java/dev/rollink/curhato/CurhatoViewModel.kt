@@ -9,6 +9,7 @@ import dev.rollink.curhato.data.ApiException
 import dev.rollink.curhato.data.AppError
 import dev.rollink.curhato.data.ConversationDataRepository
 import dev.rollink.curhato.data.isSandboxInactiveError
+import dev.rollink.curhato.data.marksOffline
 import dev.rollink.curhato.data.normalizeBaseUrl
 import dev.rollink.curhato.data.sameOrigin
 import dev.rollink.curhato.data.toAppError
@@ -34,6 +35,7 @@ import dev.rollink.curhato.data.latestStatus
 import dev.rollink.curhato.data.mergeTimeline
 import dev.rollink.curhato.data.normalizeEvents
 import dev.rollink.curhato.ui.ThemeMode
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -272,6 +274,8 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                         error = null,
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 if (e is ApiException && e.isUnauthorized) {
                     logout()
@@ -282,7 +286,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update {
                     it.copy(
                         conversationsLoading = false,
-                        offline = mapped is AppError.Network,
+                        offline = e.marksOffline(),
                         error = mapped.userMessage(),
                     )
                 }
@@ -397,8 +401,18 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                         offline = false,
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _state.update { it.copy(timelineLoading = false, connection = Connection.OFFLINE, offline = true, error = friendly(e)) }
+                val network = e.marksOffline()
+                _state.update {
+                    it.copy(
+                        timelineLoading = false,
+                        connection = if (network) Connection.OFFLINE else it.connection,
+                        offline = network,
+                        error = friendly(e),
+                    )
+                }
             }
         }
     }
@@ -436,7 +450,8 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
             while (isActive) {
                 val conversation = ensureConversation(id)
                 if (conversation == null) {
-                    _state.update { it.copy(connection = Connection.OFFLINE, offline = true) }
+                    // The global offline flag is owned by real request failures, not by this retry loop.
+                    _state.update { it.copy(connection = Connection.OFFLINE) }
                     delay(3_000)
                     continue
                 }
@@ -483,7 +498,13 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
             return current
         }
         val token = _state.value.token ?: return null
-        val fresh = runCatching { repo().conversation(token, id) }.getOrNull() ?: return null
+        val fresh = (try {
+            repo().conversation(token, id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return null
+        }) ?: return null
         prefs.activeTitle = fresh.title
         _state.update { s -> if (s.active?.id == id) s.copy(active = fresh) else s }
         return fresh
@@ -549,11 +570,13 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     s.copy(timeline = mergeTimeline(base, normalized), offline = false)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 if (e is ApiException && e.isUnauthorized) {
                     logout()
                 } else {
-                    _state.update { it.copy(offline = true) }
+                    _state.update { it.copy(offline = e.marksOffline()) }
                 }
             }
         }
