@@ -174,6 +174,12 @@ data class SendMessageResponse(
 )
 
 @Serializable
+data class GitChange(
+    val status: String? = null,
+    val path: String? = null,
+)
+
+@Serializable
 data class UpdateConversationBody(
     val title: String? = null,
     @SerialName("public") val isPublic: Boolean? = null,

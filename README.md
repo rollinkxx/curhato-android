@@ -20,6 +20,12 @@ Jika 0.7.1 masih terpasang, hapus dulu: `adb uninstall rollink.curhato` (kunci p
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
 
+## Baru di 0.7.5
+
+- **Pembaruan dari dalam aplikasi**: cek rilis GitHub terbaru (sekali per proses), unduh APK, verifikasi SHA-256 terhadap aset `.sha256`, lalu buka pemasang. Bisa juga dipicu manual di Setelan → Pembaruan.
+- **Log & crash**: `CrashLogger` kini bisa dibaca. Setelan → Diagnostik → daftar laporan, lihat isi, salin, bagikan, hapus. Tetap lokal.
+- **Perubahan (review)**: menu percakapan → Perubahan, menampilkan berkas yang diubah agent beserta status, buka isi berkas, dan tautan "Buka PR di GitHub" bila ada. Merge tetap di GitHub karena API OpenHands belum menyediakan aksi merge.
+
 ## Verifikasi di perangkat / emulator
 
 `HomeScreenshotTest` (androidTest) merender Home di perangkat nyata dan menyimpan PNG ke folder eksternal aplikasi. Jalankan dengan HP tersambung:

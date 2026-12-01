@@ -22,8 +22,8 @@ android {
         applicationId = "rollink.curhato"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "0.7.4"
+        versionCode = 18
+        versionName = "0.7.5"
         resourceConfigurations += setOf("en", "in")
         buildConfigField("String", "API_BASE_URL", "\"https://app.all-hands.dev\"")
     }

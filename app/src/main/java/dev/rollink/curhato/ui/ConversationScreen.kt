@@ -1,5 +1,6 @@
 package dev.rollink.curhato.ui
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -97,6 +98,7 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
         return
     }
 
+    val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
     var renameOpen by remember { mutableStateOf(false) }
     var deleteOpen by remember { mutableStateOf(false) }
@@ -212,6 +214,23 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                     MenuAction(Icons.Outlined.Article, "Inspector") {
                         menuOpen = false
                         vm.openInspector(0)
+                    }
+                    MenuAction(Icons.Outlined.Difference, "Perubahan") {
+                        menuOpen = false
+                        vm.openChanges()
+                    }
+                    active.prNumbers.firstOrNull()?.let { number ->
+                        MenuAction(Icons.Outlined.OpenInNew, "Buka PR #$number") {
+                            menuOpen = false
+                            val repo = active.selectedRepository
+                            if (repo != null) {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$repo/pull/$number")),
+                                    )
+                                }
+                            }
+                        }
                     }
                     MenuAction(Icons.Outlined.Edit, "Ganti nama") {
                         menuOpen = false

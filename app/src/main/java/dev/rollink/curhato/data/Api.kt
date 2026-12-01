@@ -152,6 +152,9 @@ class OpenHandsApi(
     suspend fun files(token: String, id: String): List<String> =
         json.decodeFromString(execute(request("/api/v1/app-conversations/$id/files", token)))
 
+    suspend fun gitChanges(token: String, id: String): List<GitChange> =
+        json.decodeFromString(execute(request("/api/v1/app-conversations/$id/git/changes", token)))
+
     suspend fun file(token: String, id: String, path: String): String {
         val safe = assertSafePath(path)
         return execute(

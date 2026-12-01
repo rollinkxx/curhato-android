@@ -167,6 +167,7 @@ fun CurhatoApp(
         if (state.launchOpen) LaunchSheet(state, vm)
         if (state.inspectorOpen) InspectorSheet(state, vm)
         if (state.settingsOpen) SettingsSheet(state, vm)
+        if (state.changesOpen) ChangesSheet(state, vm)
     }
 }
 

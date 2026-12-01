@@ -1,7 +1,12 @@
 package dev.rollink.curhato
 
 import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.rollink.curhato.data.ActionItem
@@ -18,6 +23,9 @@ import dev.rollink.curhato.data.Branch
 import dev.rollink.curhato.data.CacheStore
 import dev.rollink.curhato.data.Conversation
 import dev.rollink.curhato.data.FileNode
+import dev.rollink.curhato.data.GitChange
+import dev.rollink.curhato.data.UpdateInfo
+import dev.rollink.curhato.data.Updates
 import dev.rollink.curhato.data.LlmModel
 import dev.rollink.curhato.data.MessageItem
 import dev.rollink.curhato.data.OpenHandsApi
@@ -116,6 +124,13 @@ data class UiState(
     val fileContent: String? = null,
     val fileLoading: Boolean = false,
     val shareFile: File? = null,
+    val update: UpdateInfo? = null,
+    val updateChecking: Boolean = false,
+    val updateInstalling: Boolean = false,
+    val updateProgress: Int = 0,
+    val changes: List<GitChange> = emptyList(),
+    val changesOpen: Boolean = false,
+    val changesLoading: Boolean = false,
 ) {
     val steps: Int get() = actionCount(timeline)
     val execution: String? get() = latestStatus(timeline) ?: active?.executionStatus
@@ -176,6 +191,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(booting = false, screen = Screen.HOME, email = me.email, error = null)
                 }
                 loadConversations()
+                checkUpdates()
                 pendingConversationId?.let { id ->
                     pendingConversationId = null
                     openConversationById(id)
@@ -1065,6 +1081,94 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
             it.copy(screen = Screen.HOME, startTask = null, startTaskError = null)
         }
         loadConversations()
+    }
+
+    private var updateChecked = false
+
+    fun checkUpdates(force: Boolean = false) {
+        if (_state.value.updateChecking) return
+        if (updateChecked && !force) return
+        updateChecked = true
+        viewModelScope.launch {
+            _state.update { it.copy(updateChecking = true, update = null) }
+            val info = runCatching { Updates.latest(BuildConfig.VERSION_NAME) }.getOrNull()
+            _state.update { it.copy(update = info, updateChecking = false) }
+        }
+    }
+
+    fun installUpdate() {
+        val info = _state.value.update ?: return
+        if (_state.value.updateInstalling) return
+        viewModelScope.launch {
+            _state.update { it.copy(updateInstalling = true, updateProgress = 0, error = null) }
+            try {
+                val file = Updates.download(getApplication(), info) { percent ->
+                    _state.update { it.copy(updateProgress = percent) }
+                }
+                _state.update { it.copy(updateInstalling = false, updateProgress = 100) }
+                launchInstaller(file)
+            } catch (e: Exception) {
+                _state.update { it.copy(updateInstalling = false, updateProgress = 0, error = friendly(e)) }
+            }
+        }
+    }
+
+    private fun launchInstaller(file: File) {
+        val context = getApplication<Application>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !context.packageManager.canRequestPackageInstalls()
+        ) {
+            _state.update {
+                it.copy(toast = "Izinkan pemasangan aplikasi tak dikenal untuk Curhato, lalu ulangi.")
+            }
+            runCatching {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:${context.packageName}"),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+            return
+        }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.onFailure {
+            _state.update { state -> state.copy(error = "Tidak ada aplikasi pemasang paket.") }
+        }
+    }
+
+    fun openChanges() {
+        _state.update { it.copy(changesOpen = true) }
+        loadChanges()
+    }
+
+    fun closeChanges() = _state.update { it.copy(changesOpen = false) }
+
+    fun loadChanges() {
+        val current = _state.value
+        val token = current.token ?: return
+        val id = current.active?.id ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(changesLoading = true) }
+            try {
+                val changes = api.gitChanges(token, id)
+                _state.update { it.copy(changes = changes, changesLoading = false) }
+            } catch (e: Exception) {
+                _state.update { it.copy(changesLoading = false, error = friendly(e)) }
+            }
+        }
+    }
+
+    fun openChangesFile(path: String) {
+        _state.update { it.copy(changesOpen = false) }
+        openInspector(0)
+        openFile(path)
     }
 
     fun openSettings() = _state.update { it.copy(settingsOpen = true) }

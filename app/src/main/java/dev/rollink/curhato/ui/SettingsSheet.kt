@@ -31,6 +31,7 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
     val context = LocalContext.current
     var baseUrl by remember(state.baseUrl) { mutableStateOf(state.baseUrl) }
     var confirmLogout by remember { mutableStateOf(false) }
+    var showLogs by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = vm::closeSettings,
@@ -187,6 +188,69 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
 
             Spacer(Modifier.height(12.dp))
             GlassCard(Modifier.fillMaxWidth()) {
+                SectionLabel("Pembaruan")
+                Spacer(Modifier.height(6.dp))
+                val update = state.update
+                when {
+                    state.updateChecking -> Text("Memeriksa rilis terbaru…", color = MistDim, fontSize = 12.5.sp)
+                    update != null -> {
+                        Text("Versi ${update.version} tersedia", color = Mist, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                        Text("Terpasang ${BuildConfig.VERSION_NAME}", color = MistFaint, fontSize = 11.5.sp)
+                        if (state.updateInstalling) {
+                            Spacer(Modifier.height(8.dp))
+                            LinearProgressIndicator(
+                                progress = { state.updateProgress / 100f },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = AuroraTeal,
+                                trackColor = GlassStrong,
+                            )
+                            Text("Mengunduh ${state.updateProgress}%", color = MistFaint, fontSize = 11.sp)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { vm.checkUpdates(force = true) }) {
+                                Text("Periksa lagi", color = MistDim, fontSize = 12.5.sp)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            GradientButton(
+                                text = if (state.updateInstalling) "Mengunduh…" else "Unduh & pasang",
+                                onClick = vm::installUpdate,
+                                enabled = !state.updateInstalling,
+                                loading = state.updateInstalling,
+                            )
+                        }
+                    }
+                    else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Sudah versi terbaru (${BuildConfig.VERSION_NAME})", color = MistDim, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { vm.checkUpdates(force = true) }) {
+                            Text("Periksa", color = AuroraTeal, fontSize = 12.5.sp)
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionLabel("Diagnostik")
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable { showLogs = true }
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Log & crash", color = Mist, fontSize = 13.5.sp)
+                        Text("Laporan lokal, tidak dikirim otomatis", color = MistFaint, fontSize = 11.5.sp)
+                    }
+                    Icon(Icons.Outlined.ChevronRight, null, tint = MistFaint, modifier = Modifier.size(18.dp))
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            GlassCard(Modifier.fillMaxWidth()) {
                 SectionLabel("Tentang")
                 Spacer(Modifier.height(6.dp))
                 Text("Curhato ${BuildConfig.VERSION_NAME}", color = Mist, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
@@ -211,6 +275,10 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
                 Text("Keluar", color = AuroraRose, fontSize = 12.5.sp)
             }
         }
+    }
+
+    if (showLogs) {
+        LogsSheet { showLogs = false }
     }
 
     if (confirmLogout) {
