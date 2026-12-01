@@ -63,10 +63,6 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
           echo "Releasing $VERSION (versionCode $CODE) from $GITHUB_SHA"
-      - name: Test and lint
-        run: |
-          chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:lintDebug --no-daemon
       - name: Decode keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -83,6 +79,27 @@ jobs:
             printf 'keyAlias=%s\n' "${KEY_ALIAS:-curhato}"
             printf 'keyPassword=%s\n' "$KEY_PASSWORD"
           } > keystore.properties
+      - name: Validate keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ ! -s keystore/curhato-release.jks ]; then
+            echo "::error::KEYSTORE_BASE64 is empty or did not decode to a file."
+            exit 1
+          fi
+          if ! keytool -list -keystore keystore/curhato-release.jks \
+              -storepass "$KEYSTORE_PASSWORD" -alias "${KEY_ALIAS:-curhato}" > /dev/null 2>&1; then
+            echo "::error::Cannot open the keystore with the configured password/alias."
+            echo "::error::KEYSTORE_BASE64 must be base64 of the .jks binary (base64 -w0 curhato-release.jks), not a PEM or text file."
+            exit 1
+          fi
+          echo "Keystore OK"
+      - name: Test and lint
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:lintDebug --no-daemon
       - name: Build signed APK
         run: ./gradlew :app:assembleRelease --no-daemon
       - name: Verify built APK metadata
