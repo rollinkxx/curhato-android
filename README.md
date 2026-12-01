@@ -2,18 +2,22 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.7.2** (versionCode 15) — APK 0.7.2 belum terbit
+- **Package:** `rollink.curhato` · versi **0.7.2** (versionCode 15)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
-- **APK publik terakhir (0.7.1):** ~1,57 MiB · [curhato-0.7.1.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.1/curhato-0.7.1.apk)
-- **SHA-256 APK 0.7.1:** `80a5403ac046bde782fe323ff06eaf347227d897f8cfb63fe289f5f1d2aab4ce`
-- **Sertifikat penanda tangan (SHA-256):** `CE:3A:E2:EB:4C:CC:20:9B:4D:43:7D:27:A0:ED:69:0D:A5:9F:CF:1A:91:CE:79:37:3D:79:B7:CB:35:94:90:EF`
+- **APK rilis:** [curhato-0.7.2.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.2/curhato-0.7.2.apk) · SHA-256 ada di `curhato-0.7.2.apk.sha256` pada halaman rilis
+- **Sertifikat penanda tangan (SHA-256):** `62:30:1D:88:FE:D5:D5:98:C6:A6:F7:B2:A6:D0:1C:3B:93:4A:A9:A8:78:54:07:B0:10:58:EC:08:14:10:43:1B`
+
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
+
+> **Penting — kunci penandatangan baru.** Kunci rilis 0.7.1 tidak tersedia lagi, jadi 0.7.2 ditandatangani dengan kunci baru. Update langsung dari 0.7.1 akan ditolak Android (`App not installed`); **uninstall 0.7.1 lalu install 0.7.2**. Percakapan tetap aman di OpenHands Cloud; token perlu dimasukkan ulang.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.7.1.apk
+adb install -r curhato-0.7.2.apk
 ```
+
+Jika 0.7.1 masih terpasang, hapus dulu: `adb uninstall rollink.curhato` (kunci penandatangan berbeda).
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
 
