@@ -72,7 +72,7 @@ fun ChangesSheet(state: UiState, vm: CurhatoViewModel) {
             Text("Perubahan", fontFamily = DisplayFamily, fontSize = 26.sp, color = Mist)
             Spacer(Modifier.height(4.dp))
             Text(
-                if (state.changes.isEmpty()) "Working tree bersih." else "${state.changes.size} berkas berubah di sandbox.",
+                if (state.changes.isEmpty()) "Belum ada perubahan untuk ditinjau." else "${state.changes.size} berkas berubah di sandbox.",
                 color = MistFaint,
                 fontSize = 12.sp,
             )
@@ -84,9 +84,11 @@ fun ChangesSheet(state: UiState, vm: CurhatoViewModel) {
                     contentAlignment = Alignment.Center,
                 ) { CircularProgressIndicator(color = AuroraTeal, strokeWidth = 2.dp) }
 
-                state.changes.isEmpty() -> GlassCard(Modifier.fillMaxWidth()) {
-                    Text("Belum ada perubahan yang bisa ditinjau.", color = MistDim, fontSize = 13.sp)
-                }
+                state.changes.isEmpty() -> Text(
+                    "Tidak ada berkas yang diubah di sandbox.",
+                    color = MistFaint,
+                    fontSize = 12.5.sp,
+                )
 
                 else -> LazyColumn(
                     modifier = Modifier.heightIn(max = 420.dp),

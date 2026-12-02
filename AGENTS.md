@@ -25,6 +25,8 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 - No mocks in production paths. Unit tests may use fixtures, but the app must talk to real OpenHands.
 - Release update path: `data/Updates.kt` reads GitHub Releases (unauthenticated, never sends the OpenHands token), verifies the `.sha256` asset, and installs via FileProvider. Keep `REQUEST_INSTALL_PACKAGES` + `cache-path updates` in place.
 - Crash reports are written by `util/CrashLogger.kt` and surfaced in `ui/LogsSheet.kt`; keep them local and token-redacted.
+- `ui/ImageLoader.kt` owns image decode (downsample + LruCache); never decode full-size in a composable.
+- `data/DraftStore.kt` keeps unsent composer text per conversation; attachments are intentionally not persisted.
 - UI changes need a Robolectric render test in `app/src/test/java/dev/rollink/curhato/ui/` (see `HomeUiTest`). It renders the real composables, asserts bounds/state and writes PNG snapshots to `app/build/reports/ui`; CI uploads them as `curhato-ui-snapshots`. Look at the PNG before releasing — logic tests cannot see layout.
 
 ## Release

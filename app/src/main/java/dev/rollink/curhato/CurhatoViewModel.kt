@@ -22,12 +22,14 @@ import dev.rollink.curhato.data.userMessage
 import dev.rollink.curhato.data.Branch
 import dev.rollink.curhato.data.CacheStore
 import dev.rollink.curhato.data.Conversation
+import dev.rollink.curhato.data.DraftStore
 import dev.rollink.curhato.data.FileNode
 import dev.rollink.curhato.data.GitChange
 import dev.rollink.curhato.data.UpdateInfo
 import dev.rollink.curhato.data.Updates
 import dev.rollink.curhato.data.LlmModel
 import dev.rollink.curhato.data.MessageItem
+import dev.rollink.curhato.data.ActionStatus
 import dev.rollink.curhato.data.OpenHandsApi
 import dev.rollink.curhato.data.Repository
 import dev.rollink.curhato.data.Role
@@ -44,6 +46,8 @@ import dev.rollink.curhato.data.mergeTimeline
 import dev.rollink.curhato.data.normalizeEvents
 import dev.rollink.curhato.ui.ThemeMode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -131,6 +135,7 @@ data class UiState(
     val changes: List<GitChange> = emptyList(),
     val changesOpen: Boolean = false,
     val changesLoading: Boolean = false,
+    val previews: Map<String, String> = emptyMap(),
 ) {
     val steps: Int get() = actionCount(timeline)
     val execution: String? get() = latestStatus(timeline) ?: active?.executionStatus
@@ -255,6 +260,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         startPollJob?.cancel()
         AgentService.stop(getApplication())
         cache().clear()
+        DraftStore.clearAll(getApplication())
         prefs.clearSession()
         _state.value = UiState(booting = false, screen = Screen.AUTH)
     }
@@ -282,6 +288,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val page = repo().list(token, effectiveQuery)
                 if (requestId != conversationsRequest) return@launch
+                refreshPreviews(page.items)
                 _state.update {
                     it.copy(
                         conversations = page.items,
@@ -1169,6 +1176,119 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(changesOpen = false) }
         openInspector(0)
         openFile(path)
+    }
+
+    fun rowSandboxAction(conversation: Conversation, action: String) {
+        val token = _state.value.token ?: return
+        val sandboxId = conversation.sandboxId ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = "sandbox") }
+            try {
+                api.sandboxAction(token, sandboxId, action)
+                _state.update {
+                    it.copy(
+                        busy = null,
+                        toast = if (action == "pause") "Sandbox dijeda." else "Sandbox dibangunkan.",
+                    )
+                }
+                loadConversations()
+            } catch (e: Exception) {
+                _state.update { it.copy(busy = null, error = friendly(e)) }
+            }
+        }
+    }
+
+    fun rowToggleShare(conversation: Conversation) {
+        val token = _state.value.token ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = "share") }
+            try {
+                val updated = api.updateConversation(token, conversation.id, isPublic = conversation.isPublic != true)
+                _state.update { state ->
+                    state.copy(
+                        conversations = state.conversations.map { if (it.id == updated.id) updated else it },
+                        active = if (state.active?.id == updated.id) updated else state.active,
+                        busy = null,
+                        toast = if (updated.isPublic == true) "Percakapan dibagikan." else "Percakapan dibuat privat.",
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(busy = null, error = friendly(e)) }
+            }
+        }
+    }
+
+    fun rowRename(conversation: Conversation, title: String) {
+        val token = _state.value.token ?: return
+        if (title.isBlank()) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = "rename") }
+            try {
+                val updated = api.updateConversation(token, conversation.id, title = title.trim())
+                _state.update { state ->
+                    state.copy(
+                        conversations = state.conversations.map { if (it.id == updated.id) updated else it },
+                        active = if (state.active?.id == updated.id) updated else state.active,
+                        busy = null,
+                        toast = "Nama diperbarui.",
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(busy = null, error = friendly(e)) }
+            }
+        }
+    }
+
+    fun rowDelete(conversation: Conversation) {
+        val token = _state.value.token ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = "delete") }
+            try {
+                api.deleteConversation(token, conversation.id)
+                cache().clear()
+                _state.update { state ->
+                    state.copy(
+                        conversations = state.conversations.filterNot { it.id == conversation.id },
+                        active = if (state.active?.id == conversation.id) null else state.active,
+                        busy = null,
+                        toast = "Percakapan dihapus.",
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(busy = null, error = friendly(e)) }
+            }
+        }
+    }
+
+    /** One line per conversation from the cached transcript, so the list says what happened last. */
+    private fun refreshPreviews(items: List<Conversation>) {
+        if (items.isEmpty()) return
+        viewModelScope.launch {
+            val store = cache()
+            val previews = withContext(Dispatchers.IO) {
+                items.mapNotNull { conversation ->
+                    val page = store.loadEvents(conversation.id) ?: return@mapNotNull null
+                    val last = normalizeEvents(page.items).lastOrNull {
+                        it is ActionItem || it is MessageItem
+                    } ?: return@mapNotNull null
+                    val text = when (last) {
+                        is ActionItem -> {
+                            val detail = last.action?.get("command")?.toString()?.trim('"')
+                                ?: last.action?.get("path")?.toString()?.trim('"')
+                                ?: last.title
+                            "❯ " + detail.take(90)
+                        }
+                        is MessageItem -> last.text.lineSequence()
+                            .firstOrNull { it.isNotBlank() }
+                            ?.trim()
+                            ?.take(90)
+                        else -> null
+                    }
+                    if (text.isNullOrBlank()) null else conversation.id to text
+                }.toMap()
+            }
+            _state.update { it.copy(previews = previews) }
+        }
     }
 
     fun openSettings() = _state.update { it.copy(settingsOpen = true) }

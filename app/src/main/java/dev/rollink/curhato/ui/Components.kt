@@ -103,6 +103,23 @@ fun AuroraBackground(modifier: Modifier = Modifier) {
     }
 }
 
+/** Light theme only: a 1.5dp shadow read as flat on a white background. */
+@Composable
+fun Modifier.cardElevation(shape: androidx.compose.ui.graphics.Shape, elevation: Dp = 4.dp): Modifier {
+    val dark = LocalCurhatoPalette.current.isDark
+    return if (dark) {
+        this
+    } else {
+        shadow(
+            elevation = elevation,
+            shape = shape,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = 0.06f),
+            spotColor = Color.Black.copy(alpha = 0.12f),
+        )
+    }
+}
+
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
@@ -113,7 +130,7 @@ fun GlassCard(
     val dark = LocalCurhatoPalette.current.isDark
     Column(
         modifier
-            .then(if (dark) Modifier else Modifier.shadow(1.5.dp, shape, clip = false))
+            .cardElevation(shape)
             .clip(shape)
             .background(Glass)
             .border(1.dp, Hairline, shape)

@@ -221,7 +221,7 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
                         }
                     }
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Sudah versi terbaru (${BuildConfig.VERSION_NAME})", color = MistDim, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+                        Text("Sudah versi terbaru", color = MistDim, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
                         TextButton(onClick = { vm.checkUpdates(force = true) }) {
                             Text("Periksa", color = AuroraTeal, fontSize = 12.5.sp)
                         }

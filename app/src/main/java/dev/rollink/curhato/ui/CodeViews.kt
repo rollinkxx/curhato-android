@@ -18,10 +18,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +38,10 @@ import dev.rollink.curhato.data.diffPatch
 sealed interface MarkdownBlock {
     data class TextBlock(val text: String) : MarkdownBlock
     data class CodeBlock(val lang: String?, val code: String) : MarkdownBlock
+    data class Heading(val level: Int, val text: String) : MarkdownBlock
+    data class Bullet(val text: String, val marker: String) : MarkdownBlock
+    data class Quote(val text: String) : MarkdownBlock
+    data object Divider : MarkdownBlock
 }
 
 fun parseMarkdown(text: String): List<MarkdownBlock> {
@@ -49,22 +57,49 @@ fun parseMarkdown(text: String): List<MarkdownBlock> {
         buffer.clear()
     }
 
+    val ordered = Regex("^\\d{1,3}[.)]\\s+")
+
     for (line in text.lines()) {
-        if (line.trimStart().startsWith("```")) {
-            if (inCode) {
-                blocks += MarkdownBlock.CodeBlock(lang, code.toString().trimEnd())
-                code.clear()
-                lang = null
-                inCode = false
-            } else {
-                flushText()
-                lang = line.trim().removePrefix("```").trim().ifBlank { null }
-                inCode = true
+        val trimmed = line.trim()
+        when {
+            trimmed.startsWith("```") -> {
+                if (inCode) {
+                    blocks += MarkdownBlock.CodeBlock(lang, code.toString().trimEnd())
+                    code.clear()
+                    lang = null
+                    inCode = false
+                } else {
+                    flushText()
+                    lang = trimmed.removePrefix("```").trim().ifBlank { null }
+                    inCode = true
+                }
             }
-        } else if (inCode) {
-            code.appendLine(line)
-        } else {
-            buffer.appendLine(line)
+            inCode -> code.appendLine(line)
+            trimmed.isEmpty() -> flushText()
+            trimmed.length > 1 && trimmed.all { it == '#' } -> flushText()
+            trimmed.startsWith("#") && trimmed.getOrNull(trimmed.takeWhile { it == '#' }.length) == ' ' -> {
+                val level = trimmed.takeWhile { it == '#' }.length.coerceIn(1, 6)
+                flushText()
+                blocks += MarkdownBlock.Heading(level, trimmed.substring(level).trim())
+            }
+            trimmed == "---" || trimmed == "***" || trimmed == "___" -> {
+                flushText()
+                blocks += MarkdownBlock.Divider
+            }
+            trimmed.startsWith(">") -> {
+                flushText()
+                blocks += MarkdownBlock.Quote(trimmed.removePrefix(">").trim())
+            }
+            trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("+ ") -> {
+                flushText()
+                blocks += MarkdownBlock.Bullet(trimmed.drop(2).trim(), "•")
+            }
+            ordered.containsMatchIn(trimmed) -> {
+                val marker = trimmed.takeWhile { it.isDigit() || it == '.' || it == ')' }
+                flushText()
+                blocks += MarkdownBlock.Bullet(trimmed.removePrefix(marker).trim(), marker)
+            }
+            else -> buffer.appendLine(line)
         }
     }
     if (inCode) {
@@ -87,6 +122,28 @@ private fun inlineMarkdown(text: String, baseColor: Color): AnnotatedString = bu
                         append(text.substring(i + 2, end))
                     }
                     i = end + 2
+                } else {
+                    append(text[i]); i++
+                }
+            }
+            text[i] == '[' -> {
+                val close = text.indexOf(']', i + 1)
+                val open = if (close > 0 && text.getOrNull(close + 1) == '(') text.indexOf(')', close) else -1
+                if (close > i && open > close) {
+                    val label = text.substring(i + 1, close)
+                    val url = text.substring(close + 2, open)
+                    withLink(
+                        LinkAnnotation.Url(
+                            url,
+                            TextLinkStyles(
+                                style = SpanStyle(
+                                    color = AuroraTeal,
+                                    textDecoration = TextDecoration.Underline,
+                                ),
+                            ),
+                        ),
+                    ) { append(label) }
+                    i = open + 1
                 } else {
                     append(text[i]); i++
                 }
@@ -126,6 +183,55 @@ fun MarkdownText(text: String, color: Color = MistDim, modifier: Modifier = Modi
                     color = color,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
+                )
+                is MarkdownBlock.Heading -> Text(
+                    inlineMarkdown(block.text, Mist),
+                    color = Mist,
+                    fontSize = when (block.level) {
+                        1 -> 20.sp
+                        2 -> 17.sp
+                        else -> 15.sp
+                    },
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 24.sp,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                is MarkdownBlock.Bullet -> Row(Modifier.fillMaxWidth()) {
+                    Text(
+                        block.marker,
+                        color = AuroraTeal,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        modifier = Modifier.width(20.dp),
+                    )
+                    Text(
+                        inlineMarkdown(block.text, color),
+                        color = color,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                is MarkdownBlock.Quote -> Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                ) {
+                    Box(
+                        Modifier
+                            .width(2.dp)
+                            .fillMaxHeight()
+                            .background(AuroraTeal.copy(alpha = 0.45f)),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        inlineMarkdown(block.text, color),
+                        color = color,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                MarkdownBlock.Divider -> Box(
+                    Modifier.fillMaxWidth().height(1.dp).background(Hairline),
                 )
                 is MarkdownBlock.CodeBlock -> CodeSurface(block.code, block.lang)
             }

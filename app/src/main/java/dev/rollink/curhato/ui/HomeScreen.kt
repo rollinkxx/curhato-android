@@ -2,7 +2,9 @@ package dev.rollink.curhato.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -47,7 +49,13 @@ fun HomeScreen(
     onSettings: () -> Unit,
     onRefresh: () -> Unit,
     onSearch: (String) -> Unit,
+    onSandboxAction: (Conversation, String) -> Unit = { _, _ -> },
+    onToggleShare: (Conversation) -> Unit = {},
+    onRename: (Conversation, String) -> Unit = { _, _ -> },
+    onDelete: (Conversation) -> Unit = {},
 ) {
+    var menuFor by remember { mutableStateOf<Conversation?>(null) }
+    var renameFor by remember { mutableStateOf<Conversation?>(null) }
     Column(
         Modifier
             .fillMaxSize()
@@ -103,6 +111,17 @@ fun HomeScreen(
             Spacer(Modifier.width(8.dp))
             Pill("${state.conversations.size}", MistFaint)
             Spacer(Modifier.weight(1f))
+            if (state.conversations.size in 1..3) {
+                val total = state.conversations.sumOf { it.metrics?.accumulatedCost ?: 0.0 }
+                if (total > 0.0) {
+                    Text(
+                        formatCost(total),
+                        color = MistFaint,
+                        fontSize = 11.5.sp,
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
+                }
+            }
             Pill(
                 homeConnectionLabel(state.offline),
                 if (state.offline) AuroraRose else AuroraTeal,
@@ -146,19 +165,67 @@ fun HomeScreen(
                         onRefresh = onRefresh,
                         modifier = Modifier.fillMaxSize(),
                     ) {
+                        val running = state.conversations.filter {
+                            it.sandboxStatus?.uppercase() in setOf("RUNNING", "STARTING")
+                        }
+                        val rest = state.conversations.filterNot { it in running }
                         LazyColumn(
                             Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            items(state.conversations, key = { it.id }) { conversation ->
-                                ConversationRow(conversation, state.modes[conversation.id]) { onOpen(conversation) }
+                            if (running.isNotEmpty() && rest.isNotEmpty()) {
+                                item(key = "section-active") {
+                                    SectionLabel("Aktif", Modifier.padding(start = 4.dp, top = 2.dp))
+                                }
+                            }
+                            items(running, key = { it.id }) { conversation ->
+                                ConversationRow(
+                                    conversation,
+                                    state.modes[conversation.id],
+                                    state.previews[conversation.id],
+                                    onClick = { onOpen(conversation) },
+                                    onLongClick = { menuFor = conversation },
+                                )
+                            }
+                            if (running.isNotEmpty() && rest.isNotEmpty()) {
+                                item(key = "section-rest") {
+                                    SectionLabel("Lainnya", Modifier.padding(start = 4.dp, top = 6.dp))
+                                }
+                            }
+                            items(rest, key = { it.id }) { conversation ->
+                                ConversationRow(
+                                    conversation,
+                                    state.modes[conversation.id],
+                                    state.previews[conversation.id],
+                                    onClick = { onOpen(conversation) },
+                                    onLongClick = { menuFor = conversation },
+                                )
                             }
                             item { Spacer(Modifier.height(10.dp)) }
                         }
                     }
                 }
             }
+        }
+
+        menuFor?.let { conversation ->
+            ConversationActionsSheet(
+                conversation = conversation,
+                onOpen = { menuFor = null; onOpen(conversation) },
+                onRename = { menuFor = null; renameFor = conversation },
+                onSandboxAction = { action -> menuFor = null; onSandboxAction(conversation, action) },
+                onToggleShare = { menuFor = null; onToggleShare(conversation) },
+                onDelete = { menuFor = null; onDelete(conversation) },
+                onDismiss = { menuFor = null },
+            )
+        }
+        renameFor?.let { conversation ->
+            RenameDialog(
+                current = conversation.title.orEmpty(),
+                onConfirm = { title -> onRename(conversation, title); renameFor = null },
+                onDismiss = { renameFor = null },
+            )
         }
 
         Box(
@@ -216,7 +283,13 @@ fun ConversationListPane(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(state.conversations, key = { it.id }) { conversation ->
-                    ConversationRow(conversation, state.modes[conversation.id]) { onOpen(conversation) }
+                    ConversationRow(
+                        conversation = conversation,
+                        mode = state.modes[conversation.id],
+                        preview = state.previews[conversation.id],
+                        onClick = { onOpen(conversation) },
+                        onLongClick = {},
+                    )
                 }
                 item { Spacer(Modifier.height(10.dp)) }
             }
@@ -224,16 +297,22 @@ fun ConversationListPane(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ConversationRow(conversation: Conversation, mode: String?, onClick: () -> Unit) {
-    val status = conversation.executionStatus ?: conversation.sandboxStatus
+private fun ConversationRow(
+    conversation: Conversation,
+    mode: String?,
+    preview: String?,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val running = conversation.sandboxStatus?.uppercase() in setOf("RUNNING", "STARTING", "PAUSED")
+    val status = if (running) conversation.sandboxStatus else conversation.executionStatus ?: conversation.sandboxStatus
     GlassCard(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
         padding = PaddingValues(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StatusDot(status, 7.dp)
-            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -262,13 +341,20 @@ private fun ConversationRow(conversation: Conversation, mode: String?, onClick: 
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (!preview.isNullOrBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        preview,
+                        color = MistDim,
+                        fontSize = 12.sp,
+                        fontFamily = if (preview.startsWith("❯")) MonoFamily else null,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Spacer(Modifier.height(7.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (shouldShowSandboxPill(conversation.sandboxStatus, status)) {
-                        Pill(humanStatus(conversation.sandboxStatus), statusColor(conversation.sandboxStatus), dot = true)
-                        Spacer(Modifier.width(5.dp))
-                    }
-                    Pill(humanStatus(status), statusColor(status))
+                    Pill(humanStatus(status), statusColor(status), dot = running)
                     if (mode != null) {
                         Spacer(Modifier.width(5.dp))
                         Pill(

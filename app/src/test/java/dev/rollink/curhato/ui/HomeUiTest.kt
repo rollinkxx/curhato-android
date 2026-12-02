@@ -55,6 +55,10 @@ class HomeUiTest {
             conversation("c2", "Aplikasi Curhato"),
         ),
         offline = offline,
+        previews = mapOf(
+            "c1" to "❯ ./gradlew :app:assembleRelease",
+            "c2" to "Agent selesai: rilis 0.7.6 disiapkan",
+        ),
     )
 
     private fun home(offline: Boolean, mode: ThemeMode = ThemeMode.LIGHT) {
@@ -96,6 +100,7 @@ class HomeUiTest {
 
         compose.onNodeWithText("Offline — menampilkan data terakhir").assertDoesNotExist()
         compose.onNode(hasSetTextAction()).assertIsDisplayed()
+        compose.onNodeWithText("./gradlew :app:assembleRelease", substring = true).assertIsDisplayed()
         snapshot("home-light-online")
     }
 

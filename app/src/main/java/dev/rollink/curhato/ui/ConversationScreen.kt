@@ -62,11 +62,14 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.rollink.curhato.Connection
 import dev.rollink.curhato.CurhatoViewModel
 import dev.rollink.curhato.UiState
+import dev.rollink.curhato.data.DraftStore
 import dev.rollink.curhato.data.ActionItem
 import dev.rollink.curhato.data.ActionStatus
 import dev.rollink.curhato.data.ErrorItem
@@ -99,6 +102,7 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
     }
 
     val context = LocalContext.current
+    var viewer by remember { mutableStateOf<Pair<List<String>, Int>?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     var renameOpen by remember { mutableStateOf(false) }
     var deleteOpen by remember { mutableStateOf(false) }
@@ -195,6 +199,7 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                     Text(
                         listOfNotNull(
                             humanStatus(state.sandbox),
+                            state.activeMode?.let { if (it == "plan") "plan" else "code" },
                             active.selectedRepository ?: active.llmModel,
                         ).joinToString(" · "),
                         color = MistFaint,
@@ -278,28 +283,24 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                 .padding(horizontal = 12.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (shouldShowSandboxPill(state.sandbox, state.execution)) {
-                Pill(humanStatus(state.sandbox), statusColor(state.sandbox), dot = true)
+            // One primary status; "Running" already lives in the header, and the
+            // transport state only matters when it is not online.
+            val primary = state.sandbox ?: state.execution
+            if (primary != null && !primary.equals("RUNNING", ignoreCase = true)) {
+                Pill(humanStatus(primary), statusColor(primary), dot = true)
                 Spacer(Modifier.width(5.dp))
             }
-            Pill(humanStatus(state.execution), statusColor(state.execution))
             if (state.steps > 0) {
-                Spacer(Modifier.width(5.dp))
                 Pill("${state.steps} langkah", AuroraViolet)
-            }
-            state.activeMode?.let { mode ->
                 Spacer(Modifier.width(5.dp))
-                Pill(
-                    if (mode == "plan") "plan" else "code",
-                    if (mode == "plan") AuroraViolet else AuroraTeal,
-                )
             }
             if ((active.metrics?.accumulatedCost ?: 0.0) > 0.0) {
-                Spacer(Modifier.width(5.dp))
                 Pill(formatCost(active.metrics?.accumulatedCost), MistFaint)
+                Spacer(Modifier.width(5.dp))
             }
-            Spacer(Modifier.width(5.dp))
-            Pill(connectionLabel(state.connection), connectionColor(state.connection), dot = true)
+            if (state.connection != Connection.LIVE) {
+                Pill(connectionLabel(state.connection), connectionColor(state.connection), dot = true)
+            }
             Spacer(Modifier.width(8.dp))
             SmallAction(Icons.Outlined.Article, "Inspector") { vm.openInspector(0) }
             SmallAction(
@@ -308,6 +309,13 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
             ) { vm.sandboxAction(if (state.sandbox == "PAUSED") "resume" else "pause") }
             SmallAction(Icons.Outlined.Share, "Bagikan") { vm.toggleShare() }
         }
+
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .background(Brush.verticalGradient(listOf(Obsidian, Obsidian.copy(alpha = 0f)))),
+        )
 
         if (state.sandbox == "PAUSED") {
             Row(
@@ -396,7 +404,7 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
                                     placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
                                     fadeOutSpec = tween(120),
                                 ),
-                            ) { TimelineRow(item) }
+                            ) { TimelineRow(item) { message, index -> viewer = message.images to index } }
                         }
                         if (state.streamingText.isNotBlank()) {
                             item(key = "streaming") {
@@ -456,6 +464,15 @@ fun ConversationScreen(state: UiState, vm: CurhatoViewModel, modifier: Modifier 
             },
             onStop = vm::stop,
         )
+    }
+
+    viewer?.let { (urls, index) ->
+        Dialog(
+            onDismissRequest = { viewer = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            ImageViewer(urls, index) { viewer = null }
+        }
     }
 
     if (renameOpen) {
@@ -545,7 +562,7 @@ private fun SmallAction(
 }
 
 @Composable
-private fun TimelineRow(item: TimelineItem) {
+private fun TimelineRow(item: TimelineItem, onImageClick: (MessageItem, Int) -> Unit = { _, _ -> }) {
     val hairline = Hairline
     val nodeColor = when (item) {
         is MessageItem -> if (item.role == Role.USER) AuroraTeal else AuroraViolet
@@ -569,7 +586,7 @@ private fun TimelineRow(item: TimelineItem) {
         Spacer(Modifier.width(22.dp))
         Box(Modifier.weight(1f)) {
             when (item) {
-                is MessageItem -> MessageView(item)
+                is MessageItem -> MessageView(item) { index -> onImageClick(item, index) }
                 is ActionItem -> ActionCardView(item)
                 is StatusItem -> Text(
                     humanStatus(item.status).uppercase(),
@@ -585,7 +602,7 @@ private fun TimelineRow(item: TimelineItem) {
 }
 
 @Composable
-private fun MessageView(item: MessageItem) {
+private fun MessageView(item: MessageItem, onImageClick: (Int) -> Unit = {}) {
     val user = item.role == Role.USER
     Column(
         Modifier.fillMaxWidth(),
@@ -612,18 +629,25 @@ private fun MessageView(item: MessageItem) {
                         .background(Brush.linearGradient(listOf(AuroraTeal, AuroraViolet))),
                 )
             }
+            val bubble = RoundedCornerShape(16.dp)
             Box(
-                Modifier
-                    .widthIn(max = 320.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (user) AuroraTeal.copy(alpha = 0.08f) else Glass)
-                    .border(1.dp, if (user) AuroraTeal.copy(alpha = 0.22f) else Hairline, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 13.dp, vertical = 10.dp),
+                if (user) {
+                    Modifier
+                        .widthIn(max = 320.dp)
+                        .clip(bubble)
+                        .background(AuroraTeal.copy(alpha = 0.08f))
+                        .border(1.dp, AuroraTeal.copy(alpha = 0.22f), bubble)
+                        .padding(horizontal = 13.dp, vertical = 10.dp)
+                } else {
+                    Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 2.dp)
+                },
             ) {
                 Column {
                     if (item.images.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            item.images.forEach { url -> MessageImage(url) }
+                            item.images.forEachIndexed { index, url ->
+                                MessageImage(url) { onImageClick(index) }
+                            }
                         }
                     }
                     if (item.text.isNotBlank()) {
@@ -637,26 +661,8 @@ private fun MessageView(item: MessageItem) {
 }
 
 @Composable
-private fun MessageImage(url: String) {
-    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
-    var failed by remember(url) { mutableStateOf(false) }
-    LaunchedEffect(url) {
-        val loaded = withContext(Dispatchers.IO) {
-            when {
-                url.startsWith("data:image") -> ImageAttach.previewDataUri(url)
-                url.startsWith("http") -> runCatching {
-                    val connection = URL(url).openConnection().apply {
-                        connectTimeout = 10_000
-                        readTimeout = 20_000
-                    }
-                    connection.getInputStream().use { BitmapFactory.decodeStream(it) }
-                }.getOrNull()
-                else -> null
-            }
-        }
-        bitmap = loaded
-        failed = loaded == null
-    }
+private fun MessageImage(url: String, onClick: () -> Unit = {}) {
+    val (bitmap, failed) = rememberImageBitmap(url)
     val image = bitmap
     if (image != null) {
         val ratio = image.width.toFloat() / image.height.coerceAtLeast(1)
@@ -666,7 +672,11 @@ private fun MessageImage(url: String) {
             bitmap = image.asImageBitmap(),
             contentDescription = "Lampiran gambar",
             contentScale = ContentScale.Fit,
-            modifier = Modifier.width(width).height(height).clip(RoundedCornerShape(10.dp)),
+            modifier = Modifier
+                .width(width)
+                .height(height)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onClick),
         )
     } else {
         Box(
@@ -728,6 +738,7 @@ private fun ActionCardView(item: ActionItem) {
         Modifier
             .fillMaxWidth()
             .animateContentSize()
+            .cardElevation(shape, 3.dp)
             .clip(shape)
             .background(Glass)
             .border(1.dp, if (item.isError) AuroraRose.copy(alpha = 0.35f) else Hairline, shape)
@@ -1001,7 +1012,13 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var text by rememberSaveable { mutableStateOf("") }
+    val draftKey = state.active?.id
+    var text by rememberSaveable(draftKey) {
+        mutableStateOf(draftKey?.let { DraftStore.load(context, it) } ?: "")
+    }
+    LaunchedEffect(draftKey, text) {
+        if (draftKey != null) DraftStore.save(context, draftKey, text)
+    }
     var draft by remember { mutableStateOf(ComposerDraft()) }
     val current = draft.copy(text = text)
     val sandboxHint = when (state.sandbox) {
@@ -1047,6 +1064,7 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
         if (!canSend) return
         onSend(text, draft.attachments.map { it.dataUri })
         text = ""
+        draftKey?.let { DraftStore.save(context, it, "") }
         draft = draft.cleared()
     }
 

@@ -109,6 +109,10 @@ fun CurhatoApp(
                             onSettings = vm::openSettings,
                             onRefresh = { vm.loadConversations() },
                             onSearch = vm::setSearch,
+                            onSandboxAction = vm::rowSandboxAction,
+                            onToggleShare = vm::rowToggleShare,
+                            onRename = vm::rowRename,
+                            onDelete = vm::rowDelete,
                         )
                         Screen.PROVISIONING -> ProvisioningScreen(
                             state = state,

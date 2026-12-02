@@ -37,6 +37,14 @@ adb pull /sdcard/Android/data/rollink.curhato/files/ ./screens/
 
 Job CI `Emulator smoke + screenshot` butuh runner dengan virtualisasi hardware (`runs-on: [self-hosted, linux, kvm]`). Runner GitHub-hosted tidak bisa: ubuntu tanpa KVM (emulator menolak `-accel off`), macOS gagal `failed to initialize HVF`.
 
+## Baru di 0.7.6
+
+- **Daftar percakapan**: pratinjau aktivitas terakhir dari cache transkrip, long-press untuk Buka/Ganti nama/Pause sandbox/Bagikan/Hapus, satu status utama per kartu, seksi Aktif/Lainnya, ringkasan biaya saat daftar pendek.
+- **Timeline**: pesan agent tampil sebagai prosa selebar layar, parser markdown kini menangani heading, daftar, blockquote, garis pemisah, dan tautan; baris pill diringkas; fade di batas atas.
+- **Gambar**: ketuk untuk membuka viewer layar penuh (pinch/double-tap zoom, pager, bagikan, simpan di Android 10+); loader memakai downsampling, `LruCache`, dan OkHttp.
+- **Draf**: teks yang belum terkirim tersimpan per percakapan dan kembali saat dibuka lagi (lampiran tidak disimpan).
+- **Kartu**: bayangan tema terang dinaikkan dari 1,5dp ke 4dp.
+
 ## Verifikasi UI di JVM
 
 Selain unit test logika, ada test render Compose memakai Robolectric (`app/src/test/java/dev/rollink/curhato/ui/HomeUiTest.kt`):
