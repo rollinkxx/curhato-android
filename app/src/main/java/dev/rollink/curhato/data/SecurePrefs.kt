@@ -147,7 +147,33 @@ class SecurePrefs(
 
     var lastNotifiedAt: Long
         get() = prefs.getLong(KEY_NOTIFY_CURSOR, 0L)
-        set(value) = prefs.edit().putLong(KEY_NOTIFY_CURSOR, value).apply()
+        set(value) = resetNotificationCursor(value)
+
+    fun notificationCursor(): EventCursor = EventCursor(
+        timestampMillis = prefs.getLong(KEY_NOTIFY_CURSOR, 0L),
+        eventIdsAtTimestamp = prefs.getStringSet(KEY_NOTIFY_EVENT_IDS, emptySet()).orEmpty().toSet(),
+    )
+
+    /** Stores the timestamp and its tie-breaking IDs in one SharedPreferences transaction. */
+    fun storeNotificationCursor(cursor: EventCursor) {
+        synchronized(NOTIFICATION_CURSOR_LOCK) {
+            val current = notificationCursor()
+            writeNotificationCursor(mergeEventCursors(current, cursor))
+        }
+    }
+
+    fun resetNotificationCursor(timestampMillis: Long) {
+        synchronized(NOTIFICATION_CURSOR_LOCK) {
+            writeNotificationCursor(EventCursor(timestampMillis))
+        }
+    }
+
+    private fun writeNotificationCursor(cursor: EventCursor) {
+        prefs.edit()
+            .putLong(KEY_NOTIFY_CURSOR, cursor.timestampMillis)
+            .putStringSet(KEY_NOTIFY_EVENT_IDS, cursor.eventIdsAtTimestamp.toSet())
+            .apply()
+    }
 
     fun setMode(conversationId: String, mode: String) {
         prefs.edit().putString(KEY_MODE_PREFIX + conversationId, mode).apply()
@@ -177,10 +203,12 @@ class SecurePrefs(
             .remove(KEY_ACTIVE_ID)
             .remove(KEY_ACTIVE_TITLE)
             .remove(KEY_NOTIFY_CURSOR)
+            .remove(KEY_NOTIFY_EVENT_IDS)
             .commit()
     }
 
     private companion object {
+        val NOTIFICATION_CURSOR_LOCK = Any()
         const val DEFAULT_BASE_URL = "https://app.all-hands.dev"
         const val KEY_TOKEN = "token.v1"
         const val KEY_EMAIL = "email"
@@ -196,6 +224,7 @@ class SecurePrefs(
         const val KEY_ACTIVE_ID = "active_id"
         const val KEY_ACTIVE_TITLE = "active_title"
         const val KEY_NOTIFY_CURSOR = "notify_cursor"
+        const val KEY_NOTIFY_EVENT_IDS = "notify_cursor_event_ids"
         const val KEY_MODE_PREFIX = "mode_"
         const val LEGACY_ACTIVE_URL = "active_url"
         const val LEGACY_ACTIVE_KEY = "active_key"

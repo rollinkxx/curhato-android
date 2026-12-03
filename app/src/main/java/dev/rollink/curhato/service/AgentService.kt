@@ -10,14 +10,14 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.rollink.curhato.CurhatoApplication
 import dev.rollink.curhato.data.ApiException
-import dev.rollink.curhato.data.ErrorItem
-import dev.rollink.curhato.data.MessageItem
+import dev.rollink.curhato.data.EventCursor
 import dev.rollink.curhato.data.OpenHandsApi
-import dev.rollink.curhato.data.Role
 import dev.rollink.curhato.data.SecurePrefs
-import dev.rollink.curhato.data.StatusItem
-import dev.rollink.curhato.data.eventTime
+import dev.rollink.curhato.data.advanceEventCursor
+import dev.rollink.curhato.data.eventsAfterCursor
+import dev.rollink.curhato.data.mergeEventCursors
 import dev.rollink.curhato.data.normalizeEvents
+import dev.rollink.curhato.data.rawEventId
 import dev.rollink.curhato.widget.CurhatoWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,13 +60,14 @@ class AgentService : Service() {
         val prefs = SecurePrefs(this)
         val api = OpenHandsApi(prefs.baseUrl)
         val token = prefs.token ?: run { stopSelf(); return }
-        var cursor = prefs.lastNotifiedAt
-        if (cursor <= 0L) {
-            cursor = System.currentTimeMillis()
-            prefs.lastNotifiedAt = cursor
+        var cursor = prefs.notificationCursor()
+        if (cursor.timestampMillis <= 0L) {
+            cursor = EventCursor(System.currentTimeMillis())
+            prefs.storeNotificationCursor(cursor)
         }
+        var pollDelayMs = 5_000L
         while (scope.isActive) {
-            cursor = maxOf(cursor, prefs.lastNotifiedAt)
+            cursor = mergeEventCursors(cursor, prefs.notificationCursor())
             val id = prefs.activeConversationId
             if (id.isNullOrBlank()) break
             val page = try {
@@ -76,13 +77,18 @@ class AgentService : Service() {
                     stopSelf()
                     return
                 }
-                delay(5_000)
+                delay(pollDelayMs)
+                pollDelayMs = (pollDelayMs * 2).coerceAtMost(60_000L)
                 continue
             }
-            val fresh = normalizeEvents(page.items.reversed()).filter { eventTime(it.timestamp) > cursor }
-            if (fresh.isNotEmpty()) {
-                cursor = fresh.maxOf { eventTime(it.timestamp) }
-                prefs.lastNotifiedAt = cursor
+            val normalized = normalizeEvents(page.items.reversed())
+            val freshRaw = eventsAfterCursor(page.items, cursor)
+            val freshIds = freshRaw.mapNotNull(::rawEventId).toSet()
+            val fresh = normalized.filter { it.id in freshIds }
+            if (freshRaw.isNotEmpty()) {
+                pollDelayMs = 5_000L
+                cursor = advanceEventCursor(cursor, freshRaw)
+                prefs.storeNotificationCursor(cursor)
                 CurhatoWidgetProvider.refresh(this)
                 if (!CurhatoApplication.foreground) {
                     val title = prefs.activeTitle
@@ -91,7 +97,9 @@ class AgentService : Service() {
                     }
                 }
             }
-            delay(5_000)
+            if (hasTerminalStatus(normalized)) break
+            delay(pollDelayMs)
+            pollDelayMs = (pollDelayMs * 2).coerceAtMost(60_000L)
         }
         stopSelf()
     }

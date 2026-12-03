@@ -48,11 +48,12 @@ Follow `ROADMAP.md`. Do P0 before P1/P2; each item needs tests and on-device evi
 
 - Token: AES-GCM + Android Keystore, `allowBackup=false`, no logging, never in `rememberSaveable`.
 - Credentials only go to the Base URL origin: validate `conversationUrl` with `sameOrigin` before any runtime/WebSocket call.
+- Plan-mode tool restrictions are a client request/guard, not an authorization boundary; backend policy is authoritative.
 - App lock: `LockPolicy` + `BiometricPrompt`; fresh process starts locked, >30s background relocks.
 - HTTPS only (`usesCleartextTraffic=false`).
 - Never put `OPENHANDS_API_KEY` or a Vercel token in source, Gradle files, or committed env files.
 - Release signing credentials live only in gitignored `keystore.properties`.
 
-## Known limits (0.7.1)
+## Known limits (0.7.6 baseline)
 
 WebSocket with polling fallback; background notifications via foreground service + WorkManager; images, syntax highlighting, offline cache, tablet two-pane, widget/shortcuts. Still partial: full EN localization, baseline profile, raw terminal (agent-mediated), PR approve/merge, non-image uploads. Emulator smoke is manual (`workflow_dispatch`).

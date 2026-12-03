@@ -2,21 +2,21 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.7.4** (versionCode 17)
+- **Package:** `rollink.curhato` · versi **0.7.6** (versionCode 19)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
-- **APK rilis:** [curhato-0.7.4.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.4/curhato-0.7.4.apk) · SHA-256 ada di `curhato-0.7.4.apk.sha256` pada halaman rilis
+- **APK rilis:** [curhato-0.7.6.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.6/curhato-0.7.6.apk) · SHA-256 ada di `curhato-0.7.6.apk.sha256` pada halaman rilis
 - **Sertifikat penanda tangan (SHA-256):** `62:30:1D:88:FE:D5:D5:98:C6:A6:F7:B2:A6:D0:1C:3B:93:4A:A9:A8:78:54:07:B0:10:58:EC:08:14:10:43:1B`
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
-> **Penting — kunci penandatangan.** Kunci 0.7.1 tidak tersedia lagi; sejak 0.7.2 rilis ditandatangani dengan kunci baru, dan 0.7.3 memakai kunci yang sama. Update langsung dari 0.7.1 ditolak Android (`App not installed`): **uninstall 0.7.1, lalu install 0.7.3**. Percakapan tetap aman di OpenHands Cloud; token perlu dimasukkan ulang. Update 0.7.2/0.7.3 → 0.7.4 normal.
+> **Penting — kunci penandatangan.** Kunci 0.7.1 tidak tersedia lagi; rilis 0.7.2–0.7.6 memakai kunci yang sama. Update langsung dari 0.7.1 ditolak Android (`App not installed`): uninstall versi itu terlebih dulu. Update dari 0.7.2–0.7.5 ke 0.7.6 normal. Percakapan tetap tersimpan di OpenHands Cloud; token perlu dimasukkan ulang setelah uninstall.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.7.4.apk
+adb install -r curhato-0.7.6.apk
 ```
 
-Jika 0.7.1 masih terpasang, hapus dulu: `adb uninstall rollink.curhato` (kunci penandatangan berbeda). Update dari 0.7.2 ke 0.7.3 normal.
+Jika 0.7.1 masih terpasang, hapus dulu: `adb uninstall rollink.curhato` (kunci penandatangan berbeda).
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
 
@@ -101,14 +101,15 @@ Jalankan: `./gradlew :app:testDebugUnitTest` lalu buka `app/build/reports/ui/`.
 - **Guard percakapan berpindah** saat proses wake agar pesan tidak nyasar ke percakapan lain.
 - 58 test (57 offline + 1 live opsional), lint bersih.
 
-## Hardening (unreleased)
+## Remediasi audit (belum dirilis)
 
-- **App lock nyata**: `BiometricPrompt` (biometrik + PIN/pola/sandi perangkat) dijaga `LockPolicy`; proses baru selalu terkunci, latar belakang > 30 detik mengunci ulang, dan layar kunci punya jalan keluar "Keluar dan hapus token".
-- **Kredensial tidak pernah ke host asing**: URL runtime dan WebSocket wajib satu origin dengan Base URL (`sameOrigin`); Base URL yang berubah menghapus token dan memaksa masuk ulang.
-- **Token tidak lagi di `savedInstanceState`**: kolom token memakai `remember` (draf boleh hilang saat rotasi).
-- **Session key tidak disimpan**: field `active_session_key`/`active_conversation_url` dihapus dari `SecurePrefs`.
-- **Rilis hanya dari CI**: `release.yml` menolak working tree kotor, mewajibkan `versionName` = input rilis, `versionCode` naik dibanding tag sebelumnya, dan memverifikasi metadata APK hasil build.
-- 66 test (65 offline + 1 live opsional).
+Perubahan pada branch `fix/forensic-findings`, dengan kandidat metadata **0.7.7 / versionCode 20**; belum masuk ke release 0.7.6 dan hasil Gradle belum diverifikasi pada lingkungan ini.
+
+- **Privasi dan keamanan**: app lock biometrik/PIN; token tidak disimpan ke `savedInstanceState`; session key tidak disimpan; runtime URL/WebSocket dibatasi ke origin Base URL dan aksi runtime hanya mengirim session key, bukan Bearer token; perubahan Base URL menghapus sesi.
+- **Batas sumber daya**: respons API maks. 8 MiB, unduhan trajectory maks. 64 MiB, gambar remote maks. 25 MiB dan hanya HTTPS; cache per pengguna dihapus setelah 7 hari serta dibatasi 20 MiB/200 file.
+- **Input dan runtime**: ID conversation dari deep link/notification divalidasi; pesan error sandbox diklasifikasi lebih ketat; tag notifikasi menghindari collision; service berhenti pada status terminal dan melakukan polling backoff hingga 60 detik.
+- **Integritas rilis & pemeliharaan**: pipeline menolak tree kotor dan mismatch versi; dependency Kotlin/OkHttp/WorkManager diperbarui berdasarkan PR dengan Android CI sukses.
+- Regression tests ditambahkan untuk batas respons, header autentikasi runtime, cache, validasi ID, klasifikasi sandbox, notification tag dan terminal status. Eksekusi lokal masih menunggu Android SDK/toolchain yang kompatibel.
 
 ## Baru di 0.7.0 — Security & Reliability Audit
 

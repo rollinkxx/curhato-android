@@ -32,18 +32,24 @@ class MainActivity : FragmentActivity() {
     private val prefs by lazy { SecurePrefs(this) }
     private val lockPolicy = LockPolicy()
 
-    private var locked by mutableStateOf(false)
+    // Fail closed until onStart evaluates the lock policy.
+    private var locked by mutableStateOf(true)
     private var authError by mutableStateOf<String?>(null)
+    private var pendingIntent: Intent? = null
 
     private val credentialLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == RESULT_OK) unlock() else authError = "Verifikasi dibatalkan."
+            if (result.resultCode == RESULT_OK) {
+                unlock()
+            } else {
+                pendingIntent = null
+                authError = "Verifikasi dibatalkan."
+            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        requestNotificationPermission()
         setContent {
             val state by vm.state.collectAsState()
             CurhatoTheme(mode = state.themeMode) {
@@ -53,6 +59,8 @@ class MainActivity : FragmentActivity() {
                     authError = authError,
                     onUnlock = ::requestUnlock,
                     onLogout = {
+                        pendingIntent = null
+                        vm.setAccessUnlocked(false)
                         lockPolicy.onSessionEnded()
                         locked = false
                         authError = null
@@ -72,7 +80,11 @@ class MainActivity : FragmentActivity() {
             hasSession = prefs.token != null,
         )
         lockPolicy.onForeground()
-        if (locked) requestUnlock()
+        vm.setAccessUnlocked(!locked)
+        if (locked) requestUnlock() else {
+            requestNotificationPermission()
+            drainPendingIntent()
+        }
     }
 
     override fun onStop() {
@@ -123,6 +135,7 @@ class MainActivity : FragmentActivity() {
                     ) {
                         launchDeviceCredential()
                     } else {
+                        pendingIntent = null
                         authError = errString.toString().ifBlank { "Verifikasi gagal." }
                     }
                 }
@@ -159,15 +172,36 @@ class MainActivity : FragmentActivity() {
         locked = false
         authError = null
         lockPolicy.onAuthenticated()
+        vm.setAccessUnlocked(true)
+        requestNotificationPermission()
+        drainPendingIntent()
     }
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
+        if (locked) {
+            // Keep only the latest launch request while locked. No state or network side effect
+            // below this point is allowed until authentication succeeds.
+            pendingIntent = Intent(intent)
+            return
+        }
+        dispatchIntent(intent)
+    }
+
+    private fun drainPendingIntent() {
+        val intent = pendingIntent ?: return
+        pendingIntent = null
+        dispatchIntent(intent)
+    }
+
+    private fun dispatchIntent(intent: Intent) {
         val extraId = intent.getStringExtra(Notifications.EXTRA_CONVERSATION_ID)
+            ?.takeIf(::isValidConversationId)
         val deepLinkId = intent.data
             ?.takeIf { it.scheme == "curhato" && it.host == "conversation" }
             ?.lastPathSegment
-        (extraId ?: deepLinkId)?.take(128)?.let(vm::openConversationById)
+            ?.takeIf(::isValidConversationId)
+        (extraId ?: deepLinkId)?.let(vm::openConversationById)
         intent.getStringExtra("shortcut")?.take(32)?.let(vm::openLaunchWithMode)
         if (intent.action == Intent.ACTION_SEND) {
             intent.getStringExtra(Intent.EXTRA_TEXT)?.take(20_000)?.takeIf { it.isNotBlank() }?.let(vm::openLaunchWithPrompt)
@@ -181,4 +215,8 @@ class MainActivity : FragmentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
         }
     }
+
 }
+
+internal fun isValidConversationId(id: String): Boolean =
+    id.length in 1..128 && id.matches(Regex("[A-Za-z0-9_-]+"))
