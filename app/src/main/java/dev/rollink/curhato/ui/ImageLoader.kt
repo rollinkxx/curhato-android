@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.rollink.curhato.data.ImageAttach
+import okio.Buffer
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -23,11 +24,13 @@ import okhttp3.Request
  */
 object ImageLoader {
     private const val MAX_EDGE = 2048
+    private const val MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024L
     private const val CACHE_BYTES = 32 * 1024 * 1024
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
+        .followRedirects(false)
         .build()
 
     private val cache = object : LruCache<String, Bitmap>(CACHE_BYTES) {
@@ -41,15 +44,27 @@ object ImageLoader {
         if (url.startsWith("data:image")) {
             return@withContext ImageAttach.previewDataUri(url)?.also { cache.put(url, it) }
         }
-        val bytes = when {
-            url.startsWith("http") -> runCatching {
-                client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-                    if (!response.isSuccessful) return@use null
-                    response.body?.bytes()
+        val bytes = runCatching {
+            val request = Request.Builder().url(url).build()
+            if (request.url.scheme != "https") return@runCatching null
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use null
+                val body = response.body ?: return@use null
+                val contentLength = body.contentLength()
+                if (contentLength > MAX_DOWNLOAD_BYTES) return@use null
+
+                val source = body.source()
+                val buffer = Buffer()
+                var totalBytes = 0L
+                while (true) {
+                    val read = source.read(buffer, 8_192L)
+                    if (read == -1L) break
+                    totalBytes += read
+                    if (totalBytes > MAX_DOWNLOAD_BYTES) return@use null
                 }
-            }.getOrNull()
-            else -> null
-        } ?: return@withContext null
+                buffer.readByteArray()
+            }
+        }.getOrNull() ?: return@withContext null
         val bitmap = runCatching { decodeSampled(bytes, MAX_EDGE) }.getOrNull() ?: return@withContext null
         cache.put(url, bitmap)
         bitmap

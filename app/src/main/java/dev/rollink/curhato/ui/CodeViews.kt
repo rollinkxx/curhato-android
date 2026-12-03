@@ -240,6 +240,7 @@ fun MarkdownText(text: String, color: Color = MistDim, modifier: Modifier = Modi
 }
 
 @Composable
+@Suppress("ModifierParameter")
 fun CodeSurface(code: String, lang: String? = null, modifier: Modifier = Modifier) {
     val clipboard = LocalClipboardManager.current
     val syntax = if (LocalCurhatoPalette.current.isDark) DarkSyntax else LightSyntax
@@ -318,6 +319,7 @@ fun AnsiText(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
+@Suppress("ModifierParameter")
 fun DiffView(oldText: String, newText: String, path: String? = null, modifier: Modifier = Modifier) {
     val lines = remember(oldText, newText) { diffLines(oldText, newText) }
     val shown = lines.take(500)
@@ -429,6 +431,7 @@ fun DiffView(oldText: String, newText: String, path: String? = null, modifier: M
 }
 
 @Composable
+@Suppress("ModifierParameter")
 fun FileCodeView(
     content: String,
     path: String? = null,

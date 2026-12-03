@@ -29,11 +29,13 @@ class CurhatoApplication : Application() {
             },
         )
         val request = PeriodicWorkRequestBuilder<CatchUpWorker>(15, TimeUnit.MINUTES).build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "curhato-catchup",
-            ExistingPeriodicWorkPolicy.UPDATE,
-            request,
-        )
+        runCatching {
+            WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+                "curhato-catchup",
+                ExistingPeriodicWorkPolicy.UPDATE,
+                request,
+            )
+        }
     }
 
     companion object {

@@ -3,7 +3,6 @@ package dev.rollink.curhato
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -163,6 +162,8 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
     private fun repo() = ConversationDataRepository(api, cache())
     private var repoSearchJob: Job? = null
     private var branchSearchJob: Job? = null
+    private var accessUnlocked = false
+    private var bootstrapStarted = false
 
     init {
         api.onUnauthorized = {
@@ -178,10 +179,17 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
                 modes = prefs.allModes(),
             )
         }
-        bootstrap()
+    }
+
+    /** Activity owns authentication; no token-backed bootstrap is allowed before it opens access. */
+    fun setAccessUnlocked(unlocked: Boolean) {
+        accessUnlocked = unlocked
+        if (unlocked && !bootstrapStarted) bootstrap()
     }
 
     private fun bootstrap() {
+        if (bootstrapStarted) return
+        bootstrapStarted = true
         viewModelScope.launch {
             val token = prefs.token
             if (token.isNullOrBlank()) {
@@ -326,7 +334,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
         }
         prefs.activeConversationId = conversation.id
         prefs.activeTitle = conversation.title
-        prefs.lastNotifiedAt = System.currentTimeMillis()
+        prefs.resetNotificationCursor(System.currentTimeMillis())
         if (prefs.backgroundEnabled) AgentService.start(getApplication())
         CurhatoWidgetProvider.refresh(getApplication())
         _state.update {
@@ -357,6 +365,10 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openConversationById(id: String) {
+        if (!accessUnlocked) {
+            pendingConversationId = id
+            return
+        }
         val token = _state.value.token
         if (token == null) {
             pendingConversationId = id
@@ -1122,9 +1134,7 @@ class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun launchInstaller(file: File) {
         val context = getApplication<Application>()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !context.packageManager.canRequestPackageInstalls()
-        ) {
+        if (!context.packageManager.canRequestPackageInstalls()) {
             _state.update {
                 it.copy(toast = "Izinkan pemasangan aplikasi tak dikenal untuk Curhato, lalu ulangi.")
             }

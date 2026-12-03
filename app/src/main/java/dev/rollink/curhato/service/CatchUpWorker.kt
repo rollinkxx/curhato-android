@@ -5,14 +5,12 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import dev.rollink.curhato.CurhatoApplication
 import dev.rollink.curhato.data.ApiException
-import dev.rollink.curhato.data.ErrorItem
-import dev.rollink.curhato.data.MessageItem
+import dev.rollink.curhato.data.advanceEventCursor
+import dev.rollink.curhato.data.eventsAfterCursor
 import dev.rollink.curhato.data.OpenHandsApi
-import dev.rollink.curhato.data.Role
 import dev.rollink.curhato.data.SecurePrefs
-import dev.rollink.curhato.data.StatusItem
-import dev.rollink.curhato.data.eventTime
 import dev.rollink.curhato.data.normalizeEvents
+import dev.rollink.curhato.data.rawEventId
 import dev.rollink.curhato.widget.CurhatoWidgetProvider
 
 /** Safety net when the foreground service was killed by the OEM. Runs every 15 minutes. */
@@ -32,9 +30,12 @@ class CatchUpWorker(
             if (e is ApiException && e.isUnauthorized) return Result.success()
             return Result.retry()
         }
-        val fresh = normalizeEvents(page.items.reversed()).filter { eventTime(it.timestamp) > prefs.lastNotifiedAt }
-        if (fresh.isEmpty()) return Result.success()
-        prefs.lastNotifiedAt = fresh.maxOf { eventTime(it.timestamp) }
+        val cursor = prefs.notificationCursor()
+        val freshRaw = eventsAfterCursor(page.items, cursor)
+        if (freshRaw.isEmpty()) return Result.success()
+        val freshIds = freshRaw.mapNotNull(::rawEventId).toSet()
+        val fresh = normalizeEvents(page.items.reversed()).filter { it.id in freshIds }
+        prefs.storeNotificationCursor(advanceEventCursor(cursor, freshRaw))
         CurhatoWidgetProvider.refresh(applicationContext)
         if (!CurhatoApplication.foreground) {
             val title = prefs.activeTitle

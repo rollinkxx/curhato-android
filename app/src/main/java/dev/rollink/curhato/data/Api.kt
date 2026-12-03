@@ -15,6 +15,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
+import okio.Buffer
 import java.util.concurrent.TimeUnit
 
 internal fun runtimeActionUrl(conversationUrl: String, conversationId: String, action: String): String {
@@ -26,10 +28,26 @@ internal fun runtimeActionUrl(conversationUrl: String, conversationId: String, a
     return "$base/$cleanAction"
 }
 
+internal fun apiRequestHeaders(
+    token: String,
+    extraHeaders: Map<String, String>,
+    includeBearer: Boolean,
+): Map<String, String> = buildMap {
+    put("Accept", "application/json")
+    extraHeaders
+        .filterKeys { !it.equals("Authorization", ignoreCase = true) && !it.equals("Accept", ignoreCase = true) }
+        .forEach { (name, value) -> put(name, value) }
+    if (includeBearer) put("Authorization", "Bearer $token")
+}
+
 class OpenHandsApi(
     var baseUrl: String = "https://app.all-hands.dev",
     private val client: OkHttpClient = defaultClient(),
 ) {
+    internal val runtimeClient: OkHttpClient = client.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
     private val json = defaultJson()
     var onUnauthorized: (() -> Unit)? = null
 
@@ -141,7 +159,9 @@ class OpenHandsApi(
                 method = "POST",
                 absoluteUrl = target,
                 extraHeaders = mapOf("X-Session-API-Key" to key),
+                includeBearer = false,
             ),
+            requestClient = runtimeClient,
         )
     }
 
@@ -228,20 +248,23 @@ class OpenHandsApi(
             client.newCall(req).execute().use { response ->
                 if (!response.isSuccessful) {
                     if (response.code == 401) onUnauthorized?.invoke()
-                    throw ApiException(response.code, errorDetail(response.body?.string().orEmpty()))
+                    throw ApiException(response.code, errorDetail(readResponseBody(response.body, MAX_JSON_RESPONSE_BYTES, response.code)))
                 }
-                response.body?.bytes() ?: ByteArray(0)
+                readResponseBytes(response.body, MAX_TRAJECTORY_BYTES, response.code)
             }
         }
 
-    private suspend fun execute(req: Request): String = withContext(Dispatchers.IO) {
-        client.newCall(req).execute().use { response ->
-            val body = response.body?.string().orEmpty()
+    private suspend fun execute(
+        req: Request,
+        requestClient: OkHttpClient = client,
+    ): String = withContext(Dispatchers.IO) {
+        requestClient.newCall(req).execute().use { response ->
             if (!response.isSuccessful) {
                 if (response.code == 401) onUnauthorized?.invoke()
+                val body = readResponseBody(response.body, MAX_JSON_RESPONSE_BYTES, response.code)
                 throw ApiException(response.code, errorDetail(body))
             }
-            body
+            readResponseBody(response.body, MAX_JSON_RESPONSE_BYTES, response.code)
         }
     }
 
@@ -254,6 +277,7 @@ class OpenHandsApi(
         extraHeaders: Map<String, String> = emptyMap(),
         absoluteBase: String? = null,
         absoluteUrl: String? = null,
+        includeBearer: Boolean = true,
     ): Request {
         val base = (absoluteBase ?: baseUrl).trimEnd('/')
         val builder = (absoluteUrl ?: (base + path)).toHttpUrl().newBuilder()
@@ -264,15 +288,15 @@ class OpenHandsApi(
         val requestBody = body?.toRequestBody(JSON_MEDIA)
         return Request.Builder()
             .url(url)
-            .header("Authorization", "Bearer $token")
-            .header("Accept", "application/json")
             .apply {
+                apiRequestHeaders(token, extraHeaders, includeBearer).forEach { (name, value) ->
+                    header(name, value)
+                }
                 if (requestBody != null) {
                     method(method, requestBody)
                 } else {
                     method(method, if (method == "GET") null else EMPTY_BODY)
                 }
-                extraHeaders.forEach { (k, v) -> header(k, v) }
             }
             .build()
     }
@@ -291,6 +315,10 @@ class OpenHandsApi(
     }
 
     companion object {
+        /** Maximum accepted JSON/API response body; keeps accidental or hostile payloads bounded. */
+        internal const val MAX_JSON_RESPONSE_BYTES = 8L * 1024 * 1024
+        /** Trajectory downloads can be larger than JSON, but are still capped at 64 MiB. */
+        internal const val MAX_TRAJECTORY_BYTES = 64L * 1024 * 1024
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
         private val EMPTY_BODY = ByteArray(0).toRequestBody(null)
 
@@ -311,6 +339,32 @@ class OpenHandsApi(
             .build()
     }
 }
+
+/** Reads at most limit + 1 bytes so an oversized streamed body is detected without buffering it all. */
+internal fun readBoundedBody(body: ResponseBody?, limitBytes: Long, statusCode: Int): ByteArray {
+    require(limitBytes >= 0) { "Batas body tidak valid." }
+    if (body == null) return ByteArray(0)
+    val source = body.source()
+    val result = Buffer()
+    val chunk = Buffer()
+    var total = 0L
+    while (total <= limitBytes) {
+        val count = source.read(chunk, minOf(8_192L, limitBytes - total + 1))
+        if (count == -1L) break
+        total += count
+        result.write(chunk, count)
+    }
+    if (total > limitBytes) {
+        throw ApiException(statusCode, "Respons server melebihi batas ukuran yang diizinkan.")
+    }
+    return result.readByteArray()
+}
+
+private fun readResponseBytes(body: ResponseBody?, limitBytes: Long, statusCode: Int): ByteArray =
+    readBoundedBody(body, limitBytes, statusCode)
+
+private fun readResponseBody(body: ResponseBody?, limitBytes: Long, statusCode: Int): String =
+    readBoundedBody(body, limitBytes, statusCode).toString(Charsets.UTF_8)
 
 /** Rejects traversal and absolute paths before asking the server for a file. */
 fun assertSafePath(raw: String): String {

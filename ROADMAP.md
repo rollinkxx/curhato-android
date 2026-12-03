@@ -1,8 +1,14 @@
 # Curhato Android — Roadmap & Plan (P0–P2)
 
-Baseline saat ini: **v0.7.1** (versionCode 14), APK signed, 57 unit test offline + 1 live contract test, lint bersih, CI hijau. Aplikasi sudah native, memakai data OpenHands asli, punya Plan/Code, timeline, composer, inspector, dan kontrol runtime.
+Baseline release publik: **v0.7.6** (versionCode 19). Aplikasi native memakai data OpenHands asli, dengan Plan/Code, timeline, composer, inspector, dan kontrol runtime. Perubahan audit lokal yang belum dirilis dicatat terpisah di README; jangan menyatakan tes branch lulus sebelum CI atau toolchain yang kompatibel membuktikannya.
 
 Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, cakupan, file yang disentuh, kriteria selesai, dan risiko. Urutan P0 → P1 → P2 sengaja dibuat agar “wow” datang dari pengalaman inti lebih dulu, bukan dari menambah tab.
+
+## Status 0.7.6 (released) — daftar dan timeline yang lebih mudah dibaca
+- Pratinjau aktivitas conversation, aksi long-press, serta seksi Aktif/Lainnya.
+- Timeline prosa + markdown, viewer gambar layar penuh, dan draf pesan per conversation.
+- Catatan rilis publik: [v0.7.6](https://github.com/rollinkxx/curhato-android/releases/tag/v0.7.6).
+- **Kandidat perbaikan berikutnya 0.7.7** masih lokal di branch `fix/forensic-findings`; tes/build belum lulus di sandbox ini.
 
 
 ## Status 0.7.1 (released) — Kirim tanpa sandbox aktif
@@ -87,7 +93,7 @@ Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, 
 | P2.4 Deep link/share | Selesai | `curhato://conversation/{id}` + share teks ke Launch pad. |
 | P2.5 Performance/release | Sebagian | R8 full mode, workflow rilis bertanda tangan; baseline profile belum. |
 | P2.7 UI/UX 0.7.2 | Selesai | Target sentuh 48dp, semantik TalkBack, tema terang ANSI, keyboard di Inspector, anti kirim dobel. |
-| P2.6 Security | Selesai | App lock PIN/biometrik (`BiometricPrompt` + `LockPolicy`), Dependabot, token tetap di Keystore, origin runtime divalidasi. |
+| P2.6 Security | Sebagian | App lock (`BiometricPrompt` + `LockPolicy`), token di Keystore, dan validasi origin sudah ada. Sisa hardening audit ditangani di branch `fix/forensic-findings`; pemindaian CVE serta verifikasi runtime/perangkat masih diperlukan sebelum ditutup. |
 
 **Belum selesai / ditunda:** localization EN penuh, baseline profile + macrobenchmark, raw terminal (API tidak tersedia), approve/merge PR (API tidak tersedia), upload berkas non-gambar.
 

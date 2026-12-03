@@ -22,6 +22,10 @@ class SendGateTest {
         assertTrue(isSandboxInactiveError("Sandbox is not running"))
         assertTrue(isSandboxInactiveError("conversation paused"))
         assertTrue(isSandboxInactiveError("sandbox inactive"))
+        assertTrue(isSandboxInactiveError("Runtime is not running"))
         assertFalse(isSandboxInactiveError("rate limit"))
+        assertFalse(isSandboxInactiveError("sandbox request timed out"))
+        assertFalse(isSandboxInactiveError("error while creating sandbox"))
+        assertFalse(isSandboxInactiveError("message contains the word paused but no runtime state"))
     }
 }

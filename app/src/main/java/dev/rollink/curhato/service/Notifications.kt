@@ -18,8 +18,10 @@ object Notifications {
     const val SERVICE_ID = 3101
     const val EXTRA_CONVERSATION_ID = "dev.rollink.curhato.CONVERSATION_ID"
     const val ACTION_STOP = "dev.rollink.curhato.action.STOP"
-    private const val EVENT_ID_BASE = 4100
-    private val posted = java.util.Collections.synchronizedSet(mutableSetOf<Int>())
+    internal const val EVENT_ID = 4100
+    private val posted = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    internal fun eventNotificationTag(conversationId: String): String = conversationId
 
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -104,14 +106,14 @@ object Notifications {
             .addAction(0, "Stop", stopAction(context, conversationId))
             .apply { if (done) setSubText("Selesai") }
             .build()
-        val id = EVENT_ID_BASE + conversationId.hashCode().and(0x0FFFFFFF)
-        posted += id
-        context.getSystemService(NotificationManager::class.java)?.notify(id, notification)
+        val tag = eventNotificationTag(conversationId)
+        posted += tag
+        context.getSystemService(NotificationManager::class.java)?.notify(tag, EVENT_ID, notification)
     }
 
     fun clearEvents(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        synchronized(posted) { posted.toList() }.forEach(manager::cancel)
+        synchronized(posted) { posted.toList() }.forEach { tag -> manager.cancel(tag, EVENT_ID) }
         posted.clear()
     }
 
@@ -133,6 +135,7 @@ object Notifications {
     private fun stopAction(context: Context, conversationId: String): PendingIntent {
         val intent = Intent(context, AgentService::class.java)
             .setAction(ACTION_STOP)
+            .setData(Uri.parse("curhato://conversation/${Uri.encode(conversationId)}/stop"))
             .putExtra(EXTRA_CONVERSATION_ID, conversationId)
         return PendingIntent.getService(
             context,
