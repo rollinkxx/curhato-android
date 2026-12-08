@@ -2,21 +2,21 @@
 
 Klien **Android native** untuk [OpenHands Cloud](https://app.all-hands.dev) dengan UI **Aurora Observatory**: cockpit sinematik untuk memantau agent coding yang benar-benar berjalan di sandbox.
 
-- **Package:** `rollink.curhato` · versi **0.7.6** (versionCode 19)
+- **Package:** `rollink.curhato` · versi **0.7.7** (versionCode 20)
 - **minSdk 26** (Android 8.0) · **target/compileSdk 35**
-- **APK rilis:** [curhato-0.7.6.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.6/curhato-0.7.6.apk) · SHA-256 ada di `curhato-0.7.6.apk.sha256` pada halaman rilis
-- **Sertifikat penanda tangan (SHA-256):** `62:30:1D:88:FE:D5:D5:98:C6:A6:F7:B2:A6:D0:1C:3B:93:4A:A9:A8:78:54:07:B0:10:58:EC:08:14:10:43:1B`
+- **APK rilis:** [curhato-0.7.7.apk](https://github.com/rollinkxx/curhato-android/releases/download/v0.7.7/curhato-0.7.7.apk) · SHA-256 ada di `curhato-0.7.7.apk.sha256` pada halaman rilis
+- **Sertifikat penanda tangan:** rilis 0.7.7 memakai kunci baru; fingerprint sertifikat berbeda dari rilis 0.7.6.
 - **Tanpa mock.** Semua percakapan, event, file, biaya, dan status berasal dari OpenHands Cloud.
 
-> **Penting — kunci penandatangan.** Kunci 0.7.1 tidak tersedia lagi; rilis 0.7.2–0.7.6 memakai kunci yang sama. Update langsung dari 0.7.1 ditolak Android (`App not installed`): uninstall versi itu terlebih dulu. Update dari 0.7.2–0.7.5 ke 0.7.6 normal. Percakapan tetap tersimpan di OpenHands Cloud; token perlu dimasukkan ulang setelah uninstall.
+> **Penting — kunci penandatangan.** Kunci rilis 0.7.7 berbeda dari kunci 0.7.2–0.7.6. Android tidak menerima pembaruan langsung lintas sertifikat (`App not installed`): untuk berpindah ke 0.7.7, uninstall versi lama terlebih dahulu lalu pasang APK baru. Data lokal aplikasi dapat terhapus; percakapan tetap tersimpan di OpenHands Cloud, dan token perlu dimasukkan ulang.
 
 ## Pasang
 
 ```bash
-adb install -r curhato-0.7.6.apk
+adb install -r curhato-0.7.7.apk
 ```
 
-Jika 0.7.1 masih terpasang, hapus dulu: `adb uninstall rollink.curhato` (kunci penandatangan berbeda).
+Jika versi 0.7.2–0.7.6 masih terpasang, hapus dulu sebelum memasang 0.7.7 karena sertifikat penandatangannya berbeda: `adb uninstall rollink.curhato`. Ini menghapus data lokal aplikasi; pastikan tidak ada data lokal penting yang belum dicadangkan.
 
 Atau unduh APK dari halaman release, buka di HP, dan izinkan "install unknown apps" untuk file manager.
 
@@ -36,6 +36,14 @@ adb pull /sdcard/Android/data/rollink.curhato/files/ ./screens/
 ```
 
 Job CI `Emulator smoke + screenshot` butuh runner dengan virtualisasi hardware (`runs-on: [self-hosted, linux, kvm]`). Runner GitHub-hosted tidak bisa: ubuntu tanpa KVM (emulator menolak `-accel off`), macOS gagal `failed to initialize HVF`.
+
+## Baru di 0.7.7 — Security & Reliability
+
+- **Deep link dan intent fail-closed** sampai status app lock ditentukan dan pengguna berhasil unlock; pending intent dibuang pada cancel/fail/logout.
+- **Isolasi cache** memakai namespace SHA-256 pengguna/percakapan, batas ukuran, TTL, eviction, dan validasi event.
+- **Pembatasan sumber daya dan input** untuk body API, trajectory, image, serta ID conversation dari deep link/notifikasi.
+- **Runtime dan notifikasi lebih tangguh**: pembatasan origin, klasifikasi error sandbox, notification tag unik, penghentian service pada status terminal, dan polling backoff.
+- Unit test, lint, build debug, serta build rilis bertanda tangan lulus pada workflow GitHub Actions. Emulator smoke tetap perlu dijalankan terpisah pada runner KVM/perangkat.
 
 ## Baru di 0.7.6
 
@@ -101,16 +109,6 @@ Jalankan: `./gradlew :app:testDebugUnitTest` lalu buka `app/build/reports/ui/`.
 - **Guard percakapan berpindah** saat proses wake agar pesan tidak nyasar ke percakapan lain.
 - 58 test (57 offline + 1 live opsional), lint bersih.
 
-## Remediasi audit (belum dirilis)
-
-Perubahan pada branch `fix/forensic-findings`, dengan kandidat metadata **0.7.7 / versionCode 20**; belum masuk ke release 0.7.6 dan hasil Gradle belum diverifikasi pada lingkungan ini.
-
-- **Privasi dan keamanan**: app lock biometrik/PIN; token tidak disimpan ke `savedInstanceState`; session key tidak disimpan; runtime URL/WebSocket dibatasi ke origin Base URL dan aksi runtime hanya mengirim session key, bukan Bearer token; perubahan Base URL menghapus sesi.
-- **Batas sumber daya**: respons API maks. 8 MiB, unduhan trajectory maks. 64 MiB, gambar remote maks. 25 MiB dan hanya HTTPS; cache per pengguna dihapus setelah 7 hari serta dibatasi 20 MiB/200 file.
-- **Input dan runtime**: ID conversation dari deep link/notification divalidasi; pesan error sandbox diklasifikasi lebih ketat; tag notifikasi menghindari collision; service berhenti pada status terminal dan melakukan polling backoff hingga 60 detik.
-- **Integritas rilis & pemeliharaan**: pipeline menolak tree kotor dan mismatch versi; dependency Kotlin/OkHttp/WorkManager diperbarui berdasarkan PR dengan Android CI sukses.
-- Regression tests ditambahkan untuk batas respons, header autentikasi runtime, cache, validasi ID, klasifikasi sandbox, notification tag dan terminal status. Eksekusi lokal masih menunggu Android SDK/toolchain yang kompatibel.
-
 ## Baru di 0.7.0 — Security & Reliability Audit
 
 - **Toolchain audit mandiri**: semgrep, gitleaks, osv-scanner, detekt, `apkanalyzer`, `aapt2`, `apksigner`; script `tools/audit/run-audit.sh`.
@@ -174,7 +172,7 @@ Perubahan pada branch `fix/forensic-findings`, dengan kandidat metadata **0.7.7 
 - **Notifikasi lebih rapi**: ikon orbit Curhato, copy “Agent sedang bekerja”, channel senyap, public lock-screen version.
 - **Readability**: surface tidak lagi hampir hitam (`#0E1422`), teks sekunder lebih kontras, minimum font 11sp/body 14sp/code 12sp.
 - **Runtime action fix**: Stop/Pause/Run memakai URL tunggal `/api/conversations/{id}/{action}`.
-- 42 test (41 offline + 1 live opsional), lint bersih.
+- 42 test (41 offline + 1 live opsional), lint 0 error.
 
 ## Baru di 0.3.0
 
@@ -182,7 +180,7 @@ Perubahan pada branch `fix/forensic-findings`, dengan kandidat metadata **0.7.7 
 - **Redaksi token + crash log lokal**: `Authorization`, `api_key`, dan token disamarkan; stack trace ditulis ke `filesDir/crashes` tanpa jaringan.
 - **Diff yang bisa diverifikasi**: syntax highlight per baris, nomor baris lama/baru, path file, dan tombol **Salin patch**.
 - **Terminal yang bisa ditindaklanjuti**: exit code/status, tombol salin command dan output, pencarian command/output di Inspector.
-- 35 test (34 offline + 1 live opsional), lint bersih.
+- 35 test (34 offline + 1 live opsional), lint 0 error.
 
 ## Perbaikan 0.2.1
 
