@@ -166,7 +166,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         val running = state.conversations.filter {
-                            it.sandboxStatus?.uppercase() in setOf("RUNNING", "STARTING")
+                            isActiveConversationStatus(it.sandboxStatus)
                         }
                         val rest = state.conversations.filterNot { it in running }
                         LazyColumn(
@@ -306,7 +306,7 @@ private fun ConversationRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    val running = conversation.sandboxStatus?.uppercase() in setOf("RUNNING", "STARTING", "PAUSED")
+    val running = isActiveConversationStatus(conversation.sandboxStatus)
     val status = if (running) conversation.sandboxStatus else conversation.executionStatus ?: conversation.sandboxStatus
     GlassCard(
         Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
