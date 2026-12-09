@@ -30,7 +30,8 @@ class LoginSmokeTest {
         rule.onNodeWithText("Curhato").assertExists()
         rule.onNodeWithText("ACCESS TOKEN").assertExists()
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
-        val dir = rule.activity.getExternalFilesDir(null) ?: rule.activity.cacheDir
+        val activity = rule.activity
+        val dir = activity.getExternalFilesDir(null) ?: activity.filesDir
         FileOutputStream(File(dir, "curhato-login.png")).use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
