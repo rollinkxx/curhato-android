@@ -184,9 +184,7 @@ jobs:
             adb pull /sdcard/curhato-boot.png artifacts/curhato-boot.png || true
             mkdir -p artifacts/screenshots
             adb pull /sdcard/Android/data/rollink.curhato/files/. artifacts/screenshots/ || true
-            adb shell run-as rollink.curhato ls files/ 2>/dev/null | tr -d '\r' | while read -r f; do
-              [ -n "$f" ] && adb exec-out run-as rollink.curhato cat "files/$f" > "artifacts/screenshots/$f" || true
-            done
+            for f in $(adb shell run-as rollink.curhato ls files/ 2>/dev/null | tr -d '\r'); do adb exec-out run-as rollink.curhato cat "files/$f" > "artifacts/screenshots/$f"; done || true
             ls -l artifacts/screenshots || true
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' || true
             adb logcat -d > artifacts/logcat.txt || true
