@@ -223,7 +223,7 @@ private fun FileRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(6.dp))
             .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(start = (8 + depth * 12).dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

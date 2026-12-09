@@ -309,7 +309,7 @@ private fun ConversationRow(
     val running = isActiveConversationStatus(conversation.sandboxStatus)
     val status = if (running) conversation.sandboxStatus else conversation.executionStatus ?: conversation.sandboxStatus
     GlassCard(
-        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        Modifier.fillMaxWidth().combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick),
         padding = PaddingValues(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -505,7 +505,7 @@ fun LaunchSheet(
             Spacer(Modifier.height(5.dp))
             Box(Modifier.fillMaxWidth()) {
                 GlassCard(
-                    Modifier.fillMaxWidth().clickable { modelOpen = true },
+                    Modifier.fillMaxWidth().clickable(role = Role.Button) { modelOpen = true },
                     padding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -626,7 +626,7 @@ private fun RepoSuggestions(repos: List<Repository>, onPick: (Repository) -> Uni
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable { onPick(repo) }
+                    .clickable(role = Role.Button) { onPick(repo) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -647,7 +647,7 @@ private fun BranchSuggestions(branches: List<Branch>, onPick: (Branch) -> Unit) 
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable { onPick(branch) }
+                    .clickable(role = Role.Button) { onPick(branch) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

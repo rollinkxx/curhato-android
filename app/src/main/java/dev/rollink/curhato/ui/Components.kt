@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
 
 @Composable
 fun rememberReducedMotion(): Boolean {
@@ -155,7 +156,7 @@ fun GradientButton(
             .alpha(if (enabled && !loading) 1f else 0.45f)
             .clip(shape)
             .background(Brush.horizontalGradient(listOf(AuroraTeal, AuroraViolet)))
-            .clickable(enabled = enabled && !loading, onClick = onClick),
+            .clickable(role = Role.Button, enabled = enabled && !loading, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -195,7 +196,7 @@ fun AuroraIconButton(
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(role = Role.Button, enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = label, tint = if (enabled) tint else tint.copy(alpha = 0.35f), modifier = Modifier.size(20.dp))

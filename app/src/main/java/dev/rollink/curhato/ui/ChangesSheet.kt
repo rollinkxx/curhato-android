@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
 import dev.rollink.curhato.CurhatoViewModel
 import dev.rollink.curhato.UiState
 import dev.rollink.curhato.data.GitChange
@@ -135,7 +136,7 @@ private fun ChangeRow(change: GitChange, onOpen: (String) -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(Glass)
-            .clickable { onOpen(path) }
+            .clickable(role = Role.Button) { onOpen(path) }
             .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

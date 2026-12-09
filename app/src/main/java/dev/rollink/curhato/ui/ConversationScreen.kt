@@ -554,7 +554,7 @@ private fun SmallAction(
         Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = label, tint = MistFaint, modifier = Modifier.size(16.dp))
@@ -676,7 +676,7 @@ private fun MessageImage(url: String, onClick: () -> Unit = {}) {
                 .width(width)
                 .height(height)
                 .clip(RoundedCornerShape(10.dp))
-                .clickable(onClick = onClick),
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         )
     } else {
         Box(
@@ -755,7 +755,7 @@ private fun ActionCardView(item: ActionItem) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clickable { expanded = !expanded }
+                .clickable(role = androidx.compose.ui.semantics.Role.Button) { expanded = !expanded }
                 .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -816,7 +816,7 @@ private fun ActionCardView(item: ActionItem) {
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier
                                 .heightIn(min = 32.dp)
-                                .clickable { thoughtOpen = !thoughtOpen }
+                                .clickable(role = androidx.compose.ui.semantics.Role.Button) { thoughtOpen = !thoughtOpen }
                                 .padding(vertical = 6.dp),
                         )
                     }
@@ -1110,7 +1110,7 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                             Modifier
                                 .align(Alignment.TopEnd)
                                 .size(44.dp)
-                                .clickable { draft = draft.withoutAttachment(attachment.uri) },
+                                .clickable(role = androidx.compose.ui.semantics.Role.Button) { draft = draft.withoutAttachment(attachment.uri) },
                             contentAlignment = Alignment.TopEnd,
                         ) {
                             Box(
@@ -1166,6 +1166,7 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                             .background(AuroraRose.copy(alpha = 0.14f))
                             .border(1.dp, AuroraRose.copy(alpha = 0.4f), CircleShape)
                             .clickable(
+                                role = androidx.compose.ui.semantics.Role.Button,
                                 interactionSource = actionSource,
                                 indication = LocalIndication.current,
                             ) {
@@ -1187,6 +1188,7 @@ private fun ComposerBar(state: UiState, onSend: (String, List<String>) -> Unit, 
                                 else Brush.linearGradient(listOf(GlassStrong, GlassStrong)),
                             )
                             .clickable(
+                                role = androidx.compose.ui.semantics.Role.Button,
                                 interactionSource = actionSource,
                                 indication = LocalIndication.current,
                                 enabled = canSend,
