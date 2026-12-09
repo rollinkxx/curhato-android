@@ -69,8 +69,14 @@ class HomeScreenshotTest {
         rule.waitForIdle()
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val dir = context.getExternalFilesDir(null) ?: context.cacheDir
-        FileOutputStream(File(dir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // Write to every location CI can read: external storage for `adb pull` and the
+        // internal files dir for `adb exec-out run-as`, since getExternalFilesDir can be
+        // null on emulators without mounted external storage.
+        listOfNotNull(context.getExternalFilesDir(null), context.filesDir).forEach { dir ->
+            runCatching {
+                FileOutputStream(File(dir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
     }
 
     @Test
