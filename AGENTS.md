@@ -23,6 +23,15 @@ Release certificates in use:
 
 The 0.7.7 rotation was deliberate and is documented in `README.md`; it forces a one-time uninstall for anyone on 0.7.6 or older. Verify a new APK with `apksigner verify --print-certs` before publishing, and never publish a build signed with a key that differs from the previous release.
 
+## Instrumented tests
+
+`./gradlew :app:connectedDebugAndroidTest` runs 9 tests on an emulator. CI uses a GitHub-hosted runner: `/dev/kvm` is present there, so no self-hosted label is needed. The job fails loudly if `/dev/kvm` is missing instead of queueing forever.
+
+`LoginE2ETest` signs in against the real API. It reads `/data/local/tmp/oh-token`, which `.github/workflows/android.yml` writes from `secrets.OH_TEST_TOKEN` in the emulator step only (xtrace off, deleted after the run). Never pass the token as an instrumentation argument: it would land in the UTP log artifact.
+
+- No secret: the test skips via `assumeTrue`, so fork PRs stay green.
+- Rotate at https://app.all-hands.dev/settings/api-keys and update the secret. A revoked token looks like a 120 s timeout in `LoginE2ETest` while the other 8 tests still pass.
+
 ## Architecture rules
 
 - `data/` is pure Kotlin except `SecurePrefs` (Android Keystore). Keep it testable on the JVM.
