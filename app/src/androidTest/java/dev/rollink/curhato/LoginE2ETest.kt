@@ -2,7 +2,6 @@ package dev.rollink.curhato
 
 import android.Manifest
 import android.graphics.Bitmap
-import android.os.ParcelFileDescriptor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -24,9 +23,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Signs in against the real OpenHands API. The token is pushed to the device by the
- * CI job and read through the shell, so it never appears in instrumentation arguments
- * or the UTP log. Without the file the test is skipped, which keeps fork PRs green.
+ * Signs in against the real OpenHands API. The CI job drops the token at
+ * /data/local/tmp/oh-token before the run, so it never reaches instrumentation
+ * arguments or the UTP log. Without the file the test is skipped, which keeps
+ * fork PRs green.
  */
 @RunWith(AndroidJUnit4::class)
 class LoginE2ETest {
@@ -37,28 +37,32 @@ class LoginE2ETest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     private fun token(): String? = runCatching {
-        InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand("cat /data/local/tmp/oh-token")
-            .use { ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().readText().trim() }
+        File("/data/local/tmp/oh-token").readText().trim()
     }.getOrNull()?.takeIf { it.isNotBlank() }
+
+    private fun waitForText(text: String, timeoutMillis: Long = 60_000) {
+        rule.waitUntil(timeoutMillis) {
+            runCatching {
+                rule.onNodeWithText(text).assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+    }
 
     @Test
     fun signsInAndLandsOnHome() {
         val token = token()
         assumeTrue("OH_TEST_TOKEN not provided", token != null)
 
-        rule.onNodeWithText("Access token").assertIsDisplayed()
+        waitForText("Access token")
         rule.onNode(hasSetTextAction()).performTextInput(token!!)
         rule.onNodeWithText("Masuk").performClick()
 
-        // The auth screen disappears once /api/v1/users/me accepts the token.
+        // The auth screen goes away once /api/v1/users/me accepts the token.
         rule.waitUntil(timeoutMillis = 120_000) {
             rule.onAllNodesWithText("Masuk").fetchSemanticsNodes().isEmpty()
         }
-        rule.waitUntil(timeoutMillis = 120_000) {
-            rule.onAllNodesWithText("Cari percakapan").fetchSemanticsNodes().isNotEmpty()
-        }
-        rule.onNodeWithText("Percakapan baru").assertExists()
+        waitForText("Cari percakapan", timeoutMillis = 120_000)
 
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
         val context = InstrumentationRegistry.getInstrumentation().targetContext

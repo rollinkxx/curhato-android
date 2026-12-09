@@ -177,7 +177,7 @@ jobs:
             echo "boot_completed=$(adb shell getprop sys.boot_completed)"
             set +x
             [ -n "$OH_TEST_TOKEN" ] && printf '%s' "$OH_TEST_TOKEN" > /tmp/oh-token || true
-            [ -f /tmp/oh-token ] && adb push /tmp/oh-token /data/local/tmp/oh-token && adb shell chmod 600 /data/local/tmp/oh-token || echo "LoginE2ETest will be skipped: no token"
+            [ -f /tmp/oh-token ] && adb push /tmp/oh-token /data/local/tmp/oh-token && adb shell chmod 644 /data/local/tmp/oh-token || echo "LoginE2ETest will be skipped: no token"
             rm -f /tmp/oh-token
             set -x
             ./gradlew :app:testDebugUnitTest --no-daemon
