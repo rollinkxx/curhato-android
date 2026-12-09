@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.Role
 import androidx.core.content.FileProvider
 import java.io.File
 import java.text.SimpleDateFormat
@@ -99,7 +100,7 @@ fun LogsContent(onClose: () -> Unit) {
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         if (isOpen) {
                                             open = null
                                             content = ""

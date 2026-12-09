@@ -237,7 +237,7 @@ fun SettingsSheet(state: UiState, vm: CurhatoViewModel) {
                     Modifier
                         .fillMaxWidth()
                         .clip(MaterialTheme.shapes.medium)
-                        .clickable { showLogs = true }
+                        .clickable(role = Role.Button) { showLogs = true }
                         .heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
