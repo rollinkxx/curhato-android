@@ -175,7 +175,8 @@ jobs:
             ./gradlew :app:testDebugUnitTest --no-daemon
             ./gradlew :app:lint --no-daemon
             ./gradlew :app:assembleDebug --no-daemon
-            ./gradlew :app:connectedDebugAndroidTest --no-daemon
+            # AGP uninstalls the app after the run, which deletes the PNGs the tests wrote.
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -W -n rollink.curhato/dev.rollink.curhato.MainActivity
             sleep 8
