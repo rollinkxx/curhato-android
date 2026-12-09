@@ -25,6 +25,8 @@ android {
         versionCode = 21
         versionName = "0.7.8"
         resourceConfigurations += setOf("en", "in")
+        // Without this AGP runs zero instrumented tests and still reports success.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
