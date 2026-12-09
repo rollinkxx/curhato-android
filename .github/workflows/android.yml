@@ -160,6 +160,9 @@ jobs:
           key: robolectric-${{ runner.os }}-15-12650502
       - name: Run emulator, unit tests, lint and instrumentation
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          # Optional: enables LoginE2ETest. Absent on fork PRs, where the test skips.
+          OH_TEST_TOKEN: ${{ secrets.OH_TEST_TOKEN }}
         with:
           api-level: 35
           target: google_apis
@@ -172,6 +175,11 @@ jobs:
             adb shell getprop ro.build.version.sdk
             adb shell getprop ro.product.cpu.abi
             echo "boot_completed=$(adb shell getprop sys.boot_completed)"
+            set +x
+            [ -n "$OH_TEST_TOKEN" ] && printf '%s' "$OH_TEST_TOKEN" > /tmp/oh-token || true
+            [ -f /tmp/oh-token ] && adb push /tmp/oh-token /data/local/tmp/oh-token && adb shell chmod 644 /data/local/tmp/oh-token || echo "LoginE2ETest will be skipped: no token"
+            rm -f /tmp/oh-token
+            set -x
             ./gradlew :app:testDebugUnitTest --no-daemon
             ./gradlew :app:lint --no-daemon
             ./gradlew :app:assembleDebug --no-daemon
@@ -187,6 +195,7 @@ jobs:
             adb pull /sdcard/Android/data/rollink.curhato/files/. artifacts/screenshots/ || true
             for f in $(adb shell run-as rollink.curhato ls files/ 2>/dev/null | tr -d '\r'); do adb exec-out run-as rollink.curhato cat "files/$f" > "artifacts/screenshots/$f"; done || true
             ls -l artifacts/screenshots || true
+            adb shell rm -f /data/local/tmp/oh-token || true
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' || true
             adb logcat -d > artifacts/logcat.txt || true
       - name: Upload device results
