@@ -22,8 +22,8 @@ android {
         applicationId = "rollink.curhato"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "0.7.8"
+        versionCode = 22
+        versionName = "0.7.9"
         resourceConfigurations += setOf("en", "in")
         // Without this AGP runs zero instrumented tests and still reports success.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
