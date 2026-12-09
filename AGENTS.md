@@ -12,7 +12,16 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 ./gradlew :app:assembleRelease
 ```
 
-`keystore.properties` + `keystore/` are gitignored and required for a signed release. Back them up; never rotate the key for updates.
+`keystore.properties` + `keystore/` are gitignored and required for a signed release. Back them up; do not rotate the key again.
+
+Release certificates in use:
+
+| Tag | Signer certificate SHA-256 |
+|---|---|
+| v0.7.2 – v0.7.6 | `62301d88…431b` |
+| v0.7.7 and later | `7172273b…a5f7` (CI secret `KEYSTORE_BASE64`) |
+
+The 0.7.7 rotation was deliberate and is documented in `README.md`; it forces a one-time uninstall for anyone on 0.7.6 or older. Verify a new APK with `apksigner verify --print-certs` before publishing, and never publish a build signed with a key that differs from the previous release.
 
 ## Architecture rules
 
