@@ -115,12 +115,19 @@ object Updates {
             val expected = info.sha256Url?.let { url ->
                 runCatching { fetchText(url) }.getOrNull()?.let(::parseSha256)
             }
-            if (expected != null && !sha256(target).equals(expected, ignoreCase = true)) {
+            // A published release always ships a .sha256 asset: refuse to hand over an
+            // unverified APK when it is missing or cannot be fetched.
+            val required = requireChecksum(expected)
+            if (!sha256(target).equals(required, ignoreCase = true)) {
                 target.delete()
                 throw ApiException(0, "Checksum APK tidak cocok. Unduhan dibatalkan.")
             }
             target
         }
+
+    /** Fails closed: an absent or malformed checksum aborts the download. */
+    fun requireChecksum(expected: String?): String =
+        expected ?: throw ApiException(0, "Checksum APK tidak tersedia. Unduhan dibatalkan.")
 
     private fun numbers(version: String): List<Int> =
         version.trim().removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }

@@ -22,6 +22,19 @@ class UpdatesTest {
     }
 
     @Test
+    fun `missing checksum aborts the update instead of installing unchecked`() {
+        val error = runCatching { Updates.requireChecksum(null) }.exceptionOrNull()
+        assertTrue("harus ApiException", error is ApiException)
+        assertTrue("pesan harus menyebut checksum", error?.message.orEmpty().contains("Checksum", ignoreCase = true))
+    }
+
+    @Test
+    fun `published checksum is passed through unchanged`() {
+        val hash = "c".repeat(64)
+        assertEquals(hash, Updates.requireChecksum(hash))
+    }
+
+    @Test
     fun `checksum line is parsed and junk is rejected`() {
         val hash = "a".repeat(64)
         assertEquals(hash, Updates.parseSha256("$hash  curhato-0.7.5.apk"))
