@@ -54,7 +54,7 @@ class LoginE2ETest {
         val token = token()
         assumeTrue("OH_TEST_TOKEN not provided", token != null)
 
-        waitForText("Access token")
+        waitForText("ACCESS TOKEN")   // SectionLabel uppercases the text
         rule.onNode(hasSetTextAction()).performTextInput(token!!)
         rule.onNodeWithText("Masuk").performClick()
 
@@ -62,7 +62,7 @@ class LoginE2ETest {
         rule.waitUntil(timeoutMillis = 120_000) {
             rule.onAllNodesWithText("Masuk").fetchSemanticsNodes().isEmpty()
         }
-        waitForText("Cari percakapan", timeoutMillis = 120_000)
+        waitForText("PERCAKAPAN", timeoutMillis = 120_000)   // home header label
 
         val bitmap = rule.onRoot().captureToImage().asAndroidBitmap()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
