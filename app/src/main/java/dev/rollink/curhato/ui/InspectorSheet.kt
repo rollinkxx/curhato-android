@@ -182,7 +182,7 @@ private fun FilesTab(state: UiState, vm: CurhatoViewModel) {
             val query = state.fileSearch.trim().lowercase()
             if (query.isNotEmpty()) {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp)) {
-                    items(state.files.filter { it.lowercase().contains(query) }.take(500)) { path ->
+                    items(state.files.filter { it.lowercase().contains(query) }.take(500), key = { it }) { path ->
                         FileRow(path.substringAfterLast('/'), path, false, 0) { vm.openFile(path) }
                     }
                 }

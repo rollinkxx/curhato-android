@@ -22,8 +22,8 @@ android {
         applicationId = "rollink.curhato"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "0.7.7"
+        versionCode = 21
+        versionName = "0.7.8"
         resourceConfigurations += setOf("en", "in")
     }
 
