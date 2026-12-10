@@ -1,5 +1,6 @@
 package dev.rollink.curhato.service
 
+import android.app.Service
 import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
@@ -33,12 +34,15 @@ class AgentServiceTest {
 
     @Test
     fun startsAsForegroundStickyServiceAndStopsWhenSessionTokenIsMissing() {
-        val serviceController = Robolectric.buildService(AgentService::class.java).create()
+        val serviceController = Robolectric.buildService(
+            AgentService::class.java,
+            Intent(context, AgentService::class.java),
+        ).create()
         controller = serviceController
         val service = serviceController.get()
-        val started = serviceController.startCommand(Intent(context, AgentService::class.java), 0, 1).get()
+        val started = serviceController.startCommand(0, 1).get()
 
-        assertEquals(AgentService.START_STICKY, started)
+        assertEquals(Service.START_STICKY, started)
         assertNotNull(shadowOf(service).lastForegroundNotification)
 
         // The polling coroutine must close the service rather than keep an idle
