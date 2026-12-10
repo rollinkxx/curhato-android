@@ -7,6 +7,7 @@ import dev.rollink.curhato.data.SecretBox
 import dev.rollink.curhato.data.SecurePrefs
 import dev.rollink.curhato.data.SessionSocket
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.flow.first
@@ -19,7 +20,6 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
-import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import kotlinx.serialization.json.Json
@@ -32,6 +32,7 @@ import dev.rollink.curhato.data.Role
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -103,6 +104,7 @@ class CurhatoViewModelTest {
         assertEquals(Screen.AUTH, viewModel.state.value.screen)
         assertNull(prefs.token)
         assertNull(prefs.email)
+    }
 
     @Test
     fun conversationStreamsDurableAgentEventsAndSendsUserMessage() = runBlocking {
