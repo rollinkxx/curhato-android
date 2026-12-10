@@ -78,7 +78,7 @@ Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, 
 | P0.1 WebSocket + fallback | Selesai | Streaming delta, reconnect backoff, catch-up REST, status koneksi. |
 | P0.2 Notifikasi background | Selesai | Foreground service polling + WorkManager 15 menit; aksi Buka/Stop. |
 | P0.3 Motion & haptics | Selesai | Orb reaktif, animateItem, haptic, reduced-motion, transisi layar. |
-| P0.4 On-device QA | Sebagian | Job emulator manual + screenshot login; KVM lokal tidak tersedia. |
+| P0.4 On-device QA | Selesai | Emulator API 35 x86_64 dengan KVM di runner GitHub-hosted; 9 test instrumented + E2E login ke API asli; artefak screenshot, logcat, dan APK. |
 | P0.5 Mode badge | Selesai | Mode disimpan per percakapan, tampil di daftar/cockpit, default di Settings. |
 | P0.6 Reliability | Selesai | Offline banner, Idempotency-Key, 401 logout, 429, pull-to-refresh. |
 | P1.1 Highlight + file search | Selesai | Highlighter ringan, line numbers, cari dalam file, wrap. |
