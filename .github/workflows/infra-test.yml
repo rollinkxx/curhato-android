@@ -1,9 +1,11 @@
-# Calls the shared pipeline from rollinkxx/android-testing-infrastructure.
-# Kept on workflow_dispatch because android.yml already covers pushes and PRs;
-# remove the trigger restriction to run both on every PR.
-name: Android tests (infrastructure)
+# Uses the centralized Android test pipeline from rollinkxx/android-testing-infrastructure.
+# ubuntu-24.04, KVM verification and emulator configuration are maintained centrally.
+name: Android tests (shared infrastructure)
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -11,7 +13,11 @@ permissions:
 
 jobs:
   android:
-    uses: rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml@main
+    permissions:
+      contents: read
+      checks: write
+      security-events: write
+    uses: rollinkxx/android-testing-infrastructure/.github/workflows/android-test.yml@edf495d58a4c4bb96d63428a077ab89c49693481
     with:
       java-version: "21"
       api-level: 35
@@ -21,8 +27,10 @@ jobs:
       build-tasks: ":app:assembleDebug"
       unit-test-tasks: ":app:testDebugUnitTest"
       lint-tasks: ":app:lint"
+      run-dependency-review: true
+      run-workflow-lint: true
+      run-workflow-security-scan: true
       instrumented-tasks: ":app:connectedDebugAndroidTest"
-      instrumented-args: "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true"
       artifact-prefix: curhato
     secrets:
       OH_TEST_TOKEN: ${{ secrets.OH_TEST_TOKEN }}
