@@ -105,4 +105,93 @@ class OpenHandsApiContractTest {
         assertEquals(1, server.requestCount)
         assertFalse(request.requestUrl.toString().contains("private-session-key"))
     }
+
+    @Test
+    fun listConversationsEncodesSearchAndParsesResults() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"items":[{"id":"conversation-1","title":"Release review"}],"next_page_id":"next"}""",
+            ),
+        )
+
+        val page = api.listConversations("user-token", "release review")
+
+        assertEquals("conversation-1", page.items.single().id)
+        assertEquals("next", page.nextPageId)
+        val request = server.takeRequest()
+        assertEquals("/api/v1/app-conversations/search", request.requestUrl?.encodedPath)
+        assertEquals("50", request.requestUrl?.queryParameter("limit"))
+        assertEquals("release review", request.requestUrl?.queryParameter("title__contains"))
+        assertEquals("Bearer user-token", request.getHeader("Authorization"))
+    }
+
+    @Test
+    fun eventHistoryUsesDescendingOrderAndBeforeCursor() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"items":[{"id":"evt-2","timestamp":"2026-01-01T00:00:02Z"}],"next_page_id":null}""",
+            ),
+        )
+
+        val page = api.events("user-token", "conversation-1", "2026-01-01T00:00:03Z")
+
+        assertEquals("evt-2", page.items.single()["id"]?.jsonPrimitive?.content)
+        val request = server.takeRequest()
+        assertEquals("/api/v1/conversation/conversation-1/events/search", request.requestUrl?.encodedPath)
+        assertEquals("100", request.requestUrl?.queryParameter("limit"))
+        assertEquals("TIMESTAMP_DESC", request.requestUrl?.queryParameter("sort_order"))
+        assertEquals("2026-01-01T00:00:03Z", request.requestUrl?.queryParameter("timestamp__lt"))
+    }
+
+    @Test
+    fun startConversationSendsPromptRepositoryBranchModelAndAgentType() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"id":"task-1","status":"created"}"""))
+
+        val task = api.startConversation(
+            token = "user-token",
+            prompt = "Fix the failing test",
+            title = "CI repair",
+            repository = "rollinkxx/curhato-android",
+            branch = "main",
+            model = "provider/model-x",
+            agentType = "code",
+        )
+
+        assertEquals("task-1", task.id)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/v1/app-conversations", request.requestUrl?.encodedPath)
+        val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+        assertEquals("CI repair", body["title"]?.jsonPrimitive?.content)
+        assertEquals("rollinkxx/curhato-android", body["selected_repository"]?.jsonPrimitive?.content)
+        assertEquals("main", body["selected_branch"]?.jsonPrimitive?.content)
+        assertEquals("github", body["git_provider"]?.jsonPrimitive?.content)
+        assertEquals("provider/model-x", body["llm_model"]?.jsonPrimitive?.content)
+        assertEquals("code", body["agent_type"]?.jsonPrimitive?.content)
+        val initial = body["initial_message"]!!.jsonObject
+        assertEquals("Fix the failing test", initial["content"]!!.jsonArray[0].jsonObject["text"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun updateAndDeleteConversationUseExpectedHttpMethods() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody("""{"id":"conversation-1","title":"Renamed","public":true}"""),
+        )
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        val updated = api.updateConversation("user-token", "conversation-1", title = "Renamed", isPublic = true)
+        api.deleteConversation("user-token", "conversation-1")
+
+        assertEquals("Renamed", updated.title)
+        assertEquals(true, updated.isPublic)
+        val patch = server.takeRequest()
+        assertEquals("PATCH", patch.method)
+        assertEquals("/api/v1/app-conversations/conversation-1", patch.requestUrl?.encodedPath)
+        val body = Json.parseToJsonElement(patch.body.readUtf8()).jsonObject
+        assertEquals("Renamed", body["title"]?.jsonPrimitive?.content)
+        assertEquals(true, body["public"]?.jsonPrimitive?.content.toBoolean())
+        val delete = server.takeRequest()
+        assertEquals("DELETE", delete.method)
+        assertEquals("/api/v1/app-conversations/conversation-1", delete.requestUrl?.encodedPath)
+    }
 }
