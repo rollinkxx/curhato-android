@@ -91,7 +91,7 @@ Dokumen ini adalah **plan kerja**, bukan janji rilis. Setiap item punya alasan, 
 | P2.2 PR/review | Sebagian | Buka PR di GitHub; approve/merge belum ada endpoint. |
 | P2.3 Localization/a11y | Sebagian | Target sentuh 48dp, RTL, content description; EN penuh belum. |
 | P2.4 Deep link/share | Selesai | `curhato://conversation/{id}` + share teks ke Launch pad. |
-| P2.5 Performance/release | Sebagian | R8 full mode, workflow rilis bertanda tangan; baseline profile belum. |
+| P2.5 Performance/release | Sebagian | R8 full mode, rilis bertanda tangan, baseline profile 16.683 aturan tertanam di APK (`assets/dexopt/baseline.prof` 4.586 B); harness macrobenchmark ada, angka perangkat fisik belum diukur. |
 | P2.7 UI/UX 0.7.2 | Selesai | Target sentuh 48dp, semantik TalkBack, tema terang ANSI, keyboard di Inspector, anti kirim dobel. |
 | P2.6 Security | Sebagian | App lock (`BiometricPrompt` + `LockPolicy`), token di Keystore, dan validasi origin sudah ada. Sisa hardening audit ditangani di branch `fix/forensic-findings`; pemindaian CVE serta verifikasi runtime/perangkat masih diperlukan sebelum ditutup. |
 
