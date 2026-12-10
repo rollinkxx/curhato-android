@@ -33,9 +33,10 @@ class AgentServiceTest {
 
     @Test
     fun startsAsForegroundStickyServiceAndStopsWhenSessionTokenIsMissing() {
-        val service = Robolectric.buildService(AgentService::class.java).create().get()
-        controller = Robolectric.buildService(AgentService::class.java).create()
-        val started = controller!!.startCommand(Intent(context, AgentService::class.java), 0, 1).get()
+        val serviceController = Robolectric.buildService(AgentService::class.java).create()
+        controller = serviceController
+        val service = serviceController.get()
+        val started = serviceController.startCommand(Intent(context, AgentService::class.java), 0, 1).get()
 
         assertEquals(AgentService.START_STICKY, started)
         assertNotNull(shadowOf(service).lastForegroundNotification)
