@@ -84,7 +84,7 @@ class CatchUpWorkerTest {
         server.enqueue(MockResponse().setBody("""{"items":[$event]}"""))
         var refreshes = 0
         val notifications = mutableListOf<NotificationDecision>()
-        val refresh = { refreshes++ }
+        val refresh: () -> Unit = { refreshes++; Unit }
         val notify: (String, String?, NotificationDecision) -> Unit = { id, title, decision ->
             assertEquals("conversation-1", id)
             assertEquals("Review", title)
