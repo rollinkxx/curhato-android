@@ -82,8 +82,8 @@ jobs:
         run: |
           {
             echo "## Curhato JaCoCo coverage"
-            echo "- JVM/Robolectric unit coverage: `app/build/reports/coverage/test/debug/`"
-            echo "- Android instrumented coverage: `app/build/reports/coverage/androidTest/debug/`"
+            echo '- JVM/Robolectric unit coverage: `app/build/reports/coverage/test/debug/`'
+            echo '- Android instrumented coverage: `app/build/reports/coverage/androidTest/debug/`'
             echo "- LiveApiTest and LoginE2ETest still require their respective API tokens."
             echo "- Coverage measures executed code, not correctness."
           } >> "$GITHUB_STEP_SUMMARY"
