@@ -4,8 +4,6 @@ name: Baseline profile
 
 on:
   workflow_dispatch:
-  push:
-    branches: [perf/baseline-profile]
 
 permissions:
   contents: read
