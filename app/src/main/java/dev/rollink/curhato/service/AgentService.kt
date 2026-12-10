@@ -34,6 +34,17 @@ import kotlinx.coroutines.launch
  * the UI owns the real-time socket, this service only needs to notice completion.
  */
 class AgentService : Service() {
+    // Narrow dependency seams let Robolectric exercise the real service loop against
+    // MockWebServer without replacing the production coroutine/API behavior.
+    internal var prefsFactory: (Context) -> SecurePrefs = { SecurePrefs(it) }
+    internal var apiFactory: (String) -> OpenHandsApi = { OpenHandsApi(it) }
+    internal var foregroundState: () -> Boolean = { CurhatoApplication.foreground }
+    internal var refreshWidget: (Context) -> Unit = { CurhatoWidgetProvider.refresh(it) }
+    internal var notifyAgent: (Context, String, String?, NotificationDecision) -> Unit =
+        { ctx, id, title, decision ->
+            Notifications.notifyEvent(ctx, id, title, decision.text, done = decision.done)
+        }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var loopJob: Job? = null
 
@@ -57,8 +68,8 @@ class AgentService : Service() {
     }
 
     private suspend fun loop() {
-        val prefs = SecurePrefs(this)
-        val api = OpenHandsApi(prefs.baseUrl)
+        val prefs = prefsFactory(this)
+        val api = apiFactory(prefs.baseUrl)
         val token = prefs.token ?: run { stopSelf(); return }
         var cursor = prefs.notificationCursor()
         if (cursor.timestampMillis <= 0L) {
@@ -89,11 +100,11 @@ class AgentService : Service() {
                 pollDelayMs = 5_000L
                 cursor = advanceEventCursor(cursor, freshRaw)
                 prefs.storeNotificationCursor(cursor)
-                CurhatoWidgetProvider.refresh(this)
-                if (!CurhatoApplication.foreground) {
+                refreshWidget(this)
+                if (!foregroundState()) {
                     val title = prefs.activeTitle
                     decideNotification(fresh)?.let { decision ->
-                        Notifications.notifyEvent(this, id, title, decision.text, done = decision.done)
+                        notifyAgent(this, id, title, decision)
                     }
                 }
             }
