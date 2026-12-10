@@ -40,7 +40,7 @@ class AgentServiceTest {
         ).create()
         controller = serviceController
         val service = serviceController.get()
-        val started = serviceController.startCommand(0, 1).get()
+        val started = service.onStartCommand(Intent(context, AgentService::class.java), 0, 1)
 
         assertEquals(Service.START_STICKY, started)
         assertNotNull(shadowOf(service).lastForegroundNotification)
