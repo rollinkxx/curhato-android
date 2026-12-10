@@ -83,10 +83,19 @@ class SessionSocketIntegrationTest {
     @Test
     fun cancellingSessionClosesTheWebSocketInsteadOfLeavingItRunning() = runBlocking {
         val connected = CompletableDeferred<Unit>()
+        val serverClosed = CompletableDeferred<Unit>()
         server.enqueue(
             MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
                 override fun onMessage(webSocket: WebSocket, text: String) {
                     connected.complete(Unit)
+                }
+
+                override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                    webSocket.close(1000, "acknowledged")
+                }
+
+                override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    serverClosed.complete(Unit)
                 }
             }),
         )
@@ -101,6 +110,7 @@ class SessionSocketIntegrationTest {
 
         withTimeout(5_000) { connected.await() }
         job.cancelAndJoin()
+        withTimeout(5_000) { serverClosed.await() }
         assertTrue(job.isCancelled)
         assertEquals(1, server.requestCount)
         assertFalse(job.isActive)

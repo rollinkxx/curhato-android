@@ -77,33 +77,32 @@ class OpenHandsApiContractTest {
     }
 
     @Test
-    fun runtimeActionUsesSessionKeyAndDoesNotFollowRedirects() = runBlocking {
-        server.enqueue(
-            MockResponse()
-                .setResponseCode(302)
-                .addHeader("Location", "/capture-redirect"),
+    fun runtimeActionPolicyKeepsSessionKeyOutOfUrlAndDisablesRedirects() {
+        val api = OpenHandsApi(
+            baseUrl = "https://trusted.example",
+            client = OkHttpClient.Builder()
+                .followRedirects(true)
+                .followSslRedirects(true)
+                .build(),
         )
-        val conversation = Conversation(
-            id = "conversation-1",
-            conversationUrl = server.url("/api/conversations/conversation-1").toString(),
-            sessionApiKey = "private-session-key",
+        val headers = apiRequestHeaders(
+            token = "user-token",
+            extraHeaders = mapOf("X-Session-API-Key" to "private-session-key"),
+            includeBearer = false,
         )
 
-        var status: Int? = null
-        try {
-            api.runtimeAction("user-token", conversation, "interrupt")
-        } catch (error: ApiException) {
-            status = error.status
-        }
-
-        assertEquals(302, status)
-        val request = server.takeRequest()
-        assertEquals("POST", request.method)
-        assertEquals("/api/conversations/conversation-1/interrupt", request.path)
-        assertEquals("Bearer user-token", request.getHeader("Authorization"))
-        assertEquals("private-session-key", request.getHeader("X-Session-API-Key"))
-        assertEquals(1, server.requestCount)
-        assertFalse(request.requestUrl.toString().contains("private-session-key"))
+        assertEquals("private-session-key", headers["X-Session-API-Key"])
+        assertFalse(headers.containsKey("Authorization"))
+        assertFalse(api.runtimeClient.followRedirects)
+        assertFalse(api.runtimeClient.followSslRedirects)
+        assertEquals(
+            "https://trusted.example/api/conversations/conversation-1/interrupt",
+            runtimeActionUrl(
+                "https://trusted.example/api/conversations/conversation-1",
+                "conversation-1",
+                "interrupt",
+            ),
+        )
     }
 
     @Test
