@@ -69,7 +69,8 @@ class AgentServiceTest {
         try {
             val prefs = SecurePrefs(context, AgentServiceTestSecretBox()).apply {
                 token = "service-test-token"
-                baseUrl = server.url("/").toString()
+                // SecurePrefs intentionally rejects cleartext HTTP; the injected API factory below
+                // points the service at MockWebServer without weakening production URL policy.
                 activeConversationId = "conversation-42"
                 activeTitle = "Integration"
                 resetNotificationCursor(System.currentTimeMillis() - 60_000L)
@@ -83,7 +84,7 @@ class AgentServiceTest {
             val service = serviceController.get()
             val notifications = mutableListOf<NotificationDecision>()
             service.prefsFactory = { prefs }
-            service.apiFactory = { url -> OpenHandsApi(url) }
+            service.apiFactory = { OpenHandsApi(server.url("/").toString()) }
             service.foregroundState = { false }
             service.refreshWidget = {}
             service.notifyAgent = { _, id, title, decision ->
