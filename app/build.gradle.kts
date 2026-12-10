@@ -85,6 +85,16 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true
+        // Robolectric downloads android-all at test runtime using HttpURLConnection,
+        // independently of Gradle's repository/cache. Use the Google Maven Central
+        // mirror to avoid intermittent Maven Central 429 rate limits on CI.
+        unitTests.all {
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2/",
+            )
+            it.systemProperty("robolectric.dependency.repo.id", "google-maven-central")
+        }
     }
 }
 
