@@ -23,6 +23,10 @@ Release certificates in use:
 
 The 0.7.7 rotation was deliberate and is documented in `README.md`; it forces a one-time uninstall for anyone on 0.7.6 or older. Verify a new APK with `apksigner verify --print-certs` before publishing, and never publish a build signed with a key that differs from the previous release.
 
+## Baseline profile
+
+`app/src/release/generated/baselineProfiles/baseline-prof.txt` is generated, not hand-written. Regenerate with the **Baseline profile** workflow (`.github/workflows/baseline-profile.yml`), then commit the file it uploads. `:app:assembleRelease` embeds it as `assets/dexopt/baseline.prof`; `:baselineprofile:StartupBenchmark` measures cold start but its numbers only mean something on a physical device.
+
 ## Instrumented tests
 
 `./gradlew :app:connectedDebugAndroidTest` runs 9 tests on an emulator. CI uses a GitHub-hosted runner: `/dev/kvm` is present there, so no self-hosted label is needed. The job fails loudly if `/dev/kvm` is missing instead of queueing forever.
