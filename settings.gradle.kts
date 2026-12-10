@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Curhato"
 include(":app")
+include(":baselineprofile")
