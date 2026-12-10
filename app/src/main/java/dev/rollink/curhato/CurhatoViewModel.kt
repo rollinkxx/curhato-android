@@ -142,13 +142,43 @@ data class UiState(
     val live: Boolean get() = connection == Connection.LIVE
 }
 
-class CurhatoViewModel(app: Application) : AndroidViewModel(app) {
-    private val prefs = SecurePrefs(app)
-    private val api = OpenHandsApi(prefs.baseUrl)
+private data class CurhatoViewModelDependencies(
+    val prefs: SecurePrefs,
+    val api: OpenHandsApi,
+    val socket: SessionSocket,
+) {
+    companion object {
+        fun production(app: Application): CurhatoViewModelDependencies {
+            val prefs = SecurePrefs(app)
+            val api = OpenHandsApi(prefs.baseUrl)
+            return CurhatoViewModelDependencies(
+                prefs = prefs,
+                api = api,
+                socket = SessionSocket(OpenHandsApi.defaultClient(), OpenHandsApi.defaultJson()),
+            )
+        }
+    }
+}
+
+class CurhatoViewModel private constructor(
+    app: Application,
+    dependencies: CurhatoViewModelDependencies,
+) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, CurhatoViewModelDependencies.production(app))
+
+    internal constructor(
+        app: Application,
+        prefs: SecurePrefs,
+        api: OpenHandsApi,
+        socket: SessionSocket,
+    ) : this(app, CurhatoViewModelDependencies(prefs, api, socket))
+
+    private val prefs = dependencies.prefs
+    private val api = dependencies.api
     private val _state = MutableStateFlow(UiState(baseUrl = prefs.baseUrl))
     val state: StateFlow<UiState> = _state.asStateFlow()
 
-    private val socket = SessionSocket(OpenHandsApi.defaultClient(), OpenHandsApi.defaultJson())
+    private val socket = dependencies.socket
     private var streamJob: Job? = null
     private var catchUpJob: Job? = null
     private var lastSeq = 0L
