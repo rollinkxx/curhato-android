@@ -22,6 +22,8 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -43,16 +45,30 @@ import org.robolectric.RobolectricTestRunner
 class CurhatoViewModelTest {
     private val app: Application get() = ApplicationProvider.getApplicationContext()
     private val server = MockWebServer()
+    private val heldCertificate = HeldCertificate.Builder()
+        .commonName("localhost")
+        .addSubjectAlternativeName("localhost")
+        .build()
+    private val serverCertificates = HandshakeCertificates.Builder()
+        .heldCertificate(heldCertificate)
+        .build()
+    private val clientCertificates = HandshakeCertificates.Builder()
+        .addTrustedCertificate(heldCertificate.certificate)
+        .build()
     private val secretBox = TestSecretBox()
     private val clients = mutableListOf<OkHttpClient>()
     private var activeViewModel: CurhatoViewModel? = null
 
-    private fun newClient(): OkHttpClient = OkHttpClient().also(clients::add)
+    private fun newClient(): OkHttpClient = OkHttpClient.Builder()
+        .sslSocketFactory(clientCertificates.sslSocketFactory(), clientCertificates.trustManager)
+        .build()
+        .also(clients::add)
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         app.getSharedPreferences("curhato.profile", 0).edit().clear().commit()
+        server.useHttps(serverCertificates.sslSocketFactory(), false)
         server.start()
     }
 
@@ -72,7 +88,7 @@ class CurhatoViewModelTest {
         server.enqueue(MockResponse().setBody("""{"id":"user-1","email":"qa@example.test"}"""))
         server.enqueue(MockResponse().setBody("""{"items":[]}"""))
 
-        val prefs = SecurePrefs(app, secretBox)
+        val prefs = SecurePrefs(app, secretBox).apply { baseUrl = server.url("/").toString() }
         val api = OpenHandsApi(server.url("/").toString(), newClient())
         val viewModel = CurhatoViewModel(
             app,
@@ -113,7 +129,10 @@ class CurhatoViewModelTest {
         val socketClient = newClient()
         val httpClient = newClient()
         val api = OpenHandsApi(server.url("/").toString(), httpClient)
-        val prefs = SecurePrefs(app, secretBox).apply { backgroundEnabled = false }
+        val prefs = SecurePrefs(app, secretBox).apply {
+            baseUrl = server.url("/").toString()
+            backgroundEnabled = false
+        }
 
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
