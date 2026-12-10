@@ -28,6 +28,7 @@ jobs:
       unit-test-tasks: ":app:testDebugUnitTest"
       lint-tasks: ":app:lint"
       run-dependency-review: true
+      run-workflow-lint: true
       run-workflow-security-scan: true
       instrumented-tasks: ":app:connectedDebugAndroidTest"
       artifact-prefix: curhato
