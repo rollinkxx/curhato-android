@@ -26,7 +26,7 @@ jobs:
       build-tasks: ":app:assembleDebug"
       unit-test-tasks: ":app:testDebugUnitTest"
       lint-tasks: ":app:lint"
-      run-dependency-review: false # Enable after Settings > Code security > Dependency graph is turned on
+      run-dependency-review: true
       instrumented-tasks: ":app:connectedDebugAndroidTest"
       artifact-prefix: curhato
     secrets:
